@@ -1,39 +1,52 @@
-# 本地部署冒烟（Docker）
+# 本地部署冒烟（Docker Compose）
 
-用真实 nginx + 假制品在本地跑一遍发布链路，替代没有云效环境时的回滚演练。它验证的是
-`deploy.sh`、入口软链、nginx 配置和公网暴露面，不替代 `pnpm quality:check`。
+用真实 nginx + `deploy.sh` + compose 拓扑在本地跑发布链路，覆盖独立 SPA、独立 SSR 和 monorepo
+多应用。它验证的是发布脚本、入口软链、nginx 配置和公网暴露面，不替代 `pnpm quality:check`。
 
 ## 运行
 
+需要 Docker 与 Compose v2：
+
 ```bash
-# 需要 docker 与 curl
 bash scripts/deploy-smoke.sh
-PORT=18080 SMOKE_DIR=output/deploy-smoke bash scripts/deploy-smoke.sh
+PORT=18080 KEEP=1 bash scripts/deploy-smoke.sh   # 保留现场供人工检查
 ```
 
-加 `KEEP=1` 会保留容器和现场，退出时打印目录、软链、nginx 配置和清理命令，便于人工检查：
+脚本会自动识别项目类型：
 
-```bash
-KEEP=1 PORT=18088 bash scripts/deploy-smoke.sh
-```
+- 根 `config/deploy/release.json`：独立 SPA/SSR，一个应用；
+- `apps/<app>/config/deploy/release.json`：monorepo，每个 app 一条。
 
-脚本会在 `output/deploy-smoke/` 下生成两个假项目（`spa-app`、`b2b`）、四份制品和渲染后的
-nginx 配置，起一个 `nginx:alpine` 容器，逐项断言后清理；失败时保留现场。
+## 拓扑
+
+compose 由 `scripts/render-compose.mjs` 按应用集合生成，写到 `output/deploy-smoke/compose.yml`：
+
+- `edge`：nginx，挂 `web:/var/www`、`apps:/srv`，负责入口和反代；
+- `deployer`：`node:24-bookworm-slim`，挂 `web`、`apps`、`artifacts`，执行各应用的 `deploy.sh`；
+- `app-<entry>`：每个 SSR 应用一个，挂 `apps:/srv`，从 `current` 启动 `node server.js`；
+- 所有部署文件走 named volume，不 bind mount 宿主机目录；脚本、配置和制品用 `docker compose cp`
+  复制进容器。
+
+同一 `publicHost` 下只允许多个 SPA（不同 `basePath`）；SSR 或混合应用使用独立 host，避免
+`location /` 互相覆盖。多应用 nginx 由 `render-nginx.mjs --configs` 合并生成。
 
 ## 覆盖范围
 
-- 两个项目共用同一个 `webRoot`，入口槽位互不影响；
-- 跨项目制品被拒绝，B 项目不会被 A 的制品污染；
-- `version.json`、`index.html` 的 no-store 头；
-- history fallback 返回入口；
-- 缺失 `.js` 返回 404，不回落到 200 HTML；
+- 每个应用：入口、`version.json`/版本端点、缓存头、history fallback；
+- 缺失静态资源 404（不回落 200 HTML）；
 - `build-meta.json`、`SHA256SUMS`、`.deploy/`、`.env` 等非公开文件不可读；
-- 历史制品重放、`--to` 回滚，以及 current 为最早版本时拒绝隐式 rollback。
+- SSR：入口、`<bff-prefix>/version`、`<bff-prefix>/health` 和 no-store；
+- 多应用：跨项目制品被拒绝，一个应用回滚不影响其他应用；
+- 发布 r1 → r2 → 回滚 r1。
 
-## 与真实部署一致
+## 保留现场
 
-脚本不挂载宿主机目录：部署后的 `web/`、`app-a/`、`app-b/` 和 nginx 配置通过 `docker cp` 复制到容器
-的 `/smoke/`，和“制品放到服务器目录、nginx 直接读服务器文件”一致。切换 `current` 后 nginx 在容器内
-立即可见新版本，不需要 reload。
+`KEEP=1` 时不执行 `compose down -v`，退出时打印 compose 文件、项目名、`compose ps` 和
+`compose exec deployer sh` 命令；查看完执行打印的 `down -v` 清理。
 
-`KEEP=1` 时容器保留，可执行 `docker exec -it <容器> sh` 查看 `/smoke` 下的软链和 release。
+## 边界
+
+- 制品是冒烟生成的假包，不替代真实 `build.sh`；真实构建仍需在项目里执行。
+- SSR 用单进程 `node` 模拟，不模拟 PM2 cluster、SLB、WAF 或真实后端。
+- compose 只用于本地验证，生产仍是服务器 + `deploy.sh` + 系统 nginx/PM2。
+- monorepo 的 `apps/**` 业务代码不在受管范围；冒烟只覆盖发布链。

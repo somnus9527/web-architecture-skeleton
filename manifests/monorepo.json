@@ -3,7 +3,13 @@
   "kind": "workspace",
   "ruleLayers": ["shared"],
   "ruleInclude": ["frontend/monorepo-workspace.md", "frontend/quality-tooling.md"],
-  "projectScripts": ["check-repo-hygiene.mjs", "check-config-layout.mjs"],
+  "projectScripts": [
+    "check-repo-hygiene.mjs",
+    "check-config-layout.mjs",
+    "deploy-smoke.sh",
+    "render-compose.mjs",
+    "render-nginx.mjs"
+  ],
   "sharedAssets": {
     "hooks": false,
     "architectureTests": false,
