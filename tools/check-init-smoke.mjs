@@ -5,7 +5,11 @@
  * 对每个变体复制一份骨架到临时目录，运行真实初始化，再断言：
  * 1. 初始化脚本能跑完（文档锚点没有失配）；
  * 2. 生成物里没有已下线的后端规则与模板仓引用；
- * 3. 生成物仍能通过门禁自检。
+ * 3. 生成物仍能通过静态门禁自检（scripts/verify-gates.mjs，不含安装与编译）；
+ * 4. 同时给 --source 与 --repo/--ref 时，来源记录取后者而非 working-tree。
+ *
+ * 注意：本脚本用 --no-install --skip-check 运行，只覆盖身份绑定与静态门禁；
+ * 真装依赖后的 pnpm quality:check 由 CI 的质量矩阵另行覆盖。
  *
  * 用法：node tools/check-init-smoke.mjs
  */
@@ -56,7 +60,6 @@ function listMarkdown(directory) {
  * @returns {string[]} 失败描述。
  */
 function checkVariant(variant) {
-  const config = VARIANTS[variant];
   const failures = [];
   const workdir = mkdtempSync(join(tmpdir(), `skeleton-${variant}-`));
   const target = join(workdir, PROJECT_ID);
@@ -110,7 +113,7 @@ function checkVariant(variant) {
         stdio: 'pipe',
       });
     } catch {
-      failures.push(`${variant}: 初始化产物未通过门禁自检`);
+      failures.push(`${variant}: 初始化产物未通过静态门禁自检（verify-gates）`);
     }
 
     return failures;
@@ -207,10 +210,64 @@ function checkMonorepo() {
   }
 }
 
-const failures = [...VARIANTS.flatMap(checkVariant), ...checkMonorepo()];
+/**
+ * 来源记录回归测试：同时给 --source 与 --repo/--ref 时，来源必须记后者而非 working-tree。
+ * 离线、确定性：--repo/--ref 只写入记录，不参与克隆。
+ *
+ * @returns {string[]} 失败描述。
+ */
+function checkSourceRecord() {
+  const failures = [];
+  const workdir = mkdtempSync(join(tmpdir(), 'skeleton-source-'));
+  const target = join(workdir, 'smoke-source');
+  const repo = 'https://example.com/web-architecture-skeleton.git';
+  const ref = 'v9.9.9';
+
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        join(ROOT, 'tools', 'scaffold.mjs'),
+        '--type',
+        'spa',
+        '--name',
+        'smoke-source',
+        '--target',
+        target,
+        '--source',
+        ROOT,
+        '--repo',
+        repo,
+        '--ref',
+        ref,
+        '--no-install',
+        '--no-git',
+        '--skip-check',
+      ],
+      { cwd: ROOT, stdio: 'pipe' },
+    );
+
+    const source = JSON.parse(readFileSync(join(target, '.agents', 'architecture-source.json'), 'utf8'));
+    if (source.repository !== repo) {
+      failures.push(`source-record: repository 应记录 --repo（${repo}），实际 ${source.repository}`);
+    }
+    if (source.ref !== ref) {
+      failures.push(`source-record: ref 应记录 --ref（${ref}），实际 ${source.ref}`);
+    }
+
+    return failures;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return [`source-record: 初始化失败 ${detail.split('\n')[0]}`];
+  } finally {
+    rmSync(workdir, { recursive: true, force: true });
+  }
+}
+
+const failures = [...VARIANTS.flatMap(checkVariant), ...checkMonorepo(), ...checkSourceRecord()];
 
 if (failures.length === 0) {
-  process.stdout.write(`初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo\n`);
+  process.stdout.write(`初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录\n`);
 } else {
   process.stderr.write(`初始化冒烟测试失败（${failures.length} 项）：\n`);
   for (const failure of failures) {

@@ -68,7 +68,9 @@ metadata:
 
 ## 执行方式
 
-1. 取最新 tag（用户未指定时）：
+1. 取最新 tag（用户未指定时）。远程仓库默认优先 HTTPS
+   `https://github.com/somnus9527/web-architecture-skeleton.git`，不可用时自动回退 SSH；也可用
+   `--repo` 显式指定地址（此时不做回退）。
 
    ```bash
    git ls-remote --tags --refs <repo> | sed 's#.*refs/tags/##' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1

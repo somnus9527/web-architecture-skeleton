@@ -17,16 +17,29 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 
-const DEFAULT_REPO = 'git@github.com:somnus9527/web-architecture-skeleton.git';
+/**
+ * 默认仓库候选：优先 HTTPS（干净机器/CI 无 SSH key 也能用），失败再回退 SSH。
+ */
+const DEFAULT_REPOS = [
+  'https://github.com/somnus9527/web-architecture-skeleton.git',
+  'git@github.com:somnus9527/web-architecture-skeleton.git',
+];
+
+/**
+ * SSH 地址的非交互环境，避免 host key / passphrase 提示把进程挂住。
+ */
+const SSH_ENVIRONMENT = {
+  GIT_SSH_COMMAND: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new',
+};
+
 const SUPPORTED_TYPES = new Set(['spa', 'ssr', 'rn', 'monorepo']);
 const KEBAB_CASE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const IGNORED_COPY = new Set(['node_modules', '.next', 'dist', 'coverage', '.git']);
@@ -71,8 +84,12 @@ function parseArguments() {
  * @param {string} cwd - 工作目录。
  * @returns {void}
  */
-function run(command, args, cwd) {
-  execFileSync(command, args, { cwd, stdio: 'inherit' });
+function run(command, args, cwd, environment = {}) {
+  execFileSync(command, args, {
+    cwd,
+    stdio: 'inherit',
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...environment },
+  });
 }
 
 /**
@@ -82,18 +99,42 @@ function run(command, args, cwd) {
  * @param {string[]} args - 参数。
  * @returns {string} 输出。
  */
-function capture(command, args) {
-  return execFileSync(command, args, { encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+function capture(command, args, environment = {}) {
+  return execFileSync(command, args, {
+    encoding: 'utf8',
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...environment },
+  });
+}
+
+/**
+ * 判断地址是否为 SSH 形式。
+ *
+ * @param {string} repository - 仓库地址。
+ * @returns {boolean} 是否 SSH。
+ */
+function isSshUrl(repository) {
+  return repository.startsWith('git@') || repository.startsWith('ssh://');
+}
+
+/**
+ * 按地址类型返回 Git 子进程需要的额外环境。
+ *
+ * @param {string} repository - 仓库地址。
+ * @returns {Record<string, string>} 环境变量增量。
+ */
+function gitEnvironmentFor(repository) {
+  return isSshUrl(repository) ? SSH_ENVIRONMENT : {};
 }
 
 /**
  * 取仓库最新语义化 tag。
  *
  * @param {string} repository - 仓库地址。
+ * @param {Record<string, string>} environment - 额外环境变量。
  * @returns {string} tag 名。
  */
-function latestTag(repository) {
-  const output = capture('git', ['ls-remote', '--tags', '--refs', repository]);
+function latestTag(repository, environment = {}) {
+  const output = capture('git', ['ls-remote', '--tags', '--refs', repository], environment);
   const tags = output
     .split('\n')
     .map((line) => line.split('refs/tags/')[1])
@@ -109,10 +150,16 @@ function latestTag(repository) {
 /**
  * 解析并准备模板来源。
  *
+ * 内容来自 --source 或远程 clone；--repo/--ref 只决定写入 .agents/architecture-source.json 的
+ * 来源标识（仓库地址与实际 tag）。--source 与 --repo/--ref 同时给出时，不再丢弃后者。
+ *
  * @param {Record<string, string|boolean>} options - 参数。
  * @returns {{ repoRoot: string; label: string; ref: string; commit: string; cleanup: () => void }} 来源信息。
  */
 function resolveSource(options) {
+  const explicitRepo = typeof options.repo === 'string' ? options.repo : null;
+  const explicitRef = typeof options.ref === 'string' ? options.ref : null;
+
   if (typeof options.source === 'string') {
     const repoRoot = resolve(options.source);
     if (!existsSync(join(repoRoot, 'skeletons')) || !existsSync(join(repoRoot, 'tools', 'init'))) {
@@ -120,22 +167,47 @@ function resolveSource(options) {
     }
 
     const commit = capture('git', ['-C', repoRoot, 'rev-parse', 'HEAD']).trim();
-    return { repoRoot, label: repoRoot, ref: 'working-tree', commit, cleanup: () => undefined };
+    const label = explicitRepo ?? repoRoot;
+    let ref = explicitRef;
+    if (!ref && explicitRepo) {
+      ref = latestTag(explicitRepo, gitEnvironmentFor(explicitRepo));
+    }
+
+    return { repoRoot, label, ref: ref ?? 'working-tree', commit, cleanup: () => undefined };
   }
 
-  const repository = typeof options.repo === 'string' ? options.repo : DEFAULT_REPO;
-  const ref = typeof options.ref === 'string' ? options.ref : latestTag(repository);
-  const temporary = mkdtempSync(join(tmpdir(), 'web-skeleton-'));
-  run('git', ['clone', '--quiet', '--depth', '1', '--branch', ref, repository, temporary], process.cwd());
-  const commit = capture('git', ['-C', temporary, 'rev-parse', 'HEAD']).trim();
+  const candidates = explicitRepo ? [explicitRepo] : DEFAULT_REPOS;
+  let lastError;
+  for (const repository of candidates) {
+    let temporary;
+    try {
+      const environment = gitEnvironmentFor(repository);
+      const ref = explicitRef ?? latestTag(repository, environment);
+      temporary = mkdtempSync(join(tmpdir(), 'web-skeleton-'));
+      run(
+        'git',
+        ['clone', '--quiet', '--depth', '1', '--branch', ref, repository, temporary],
+        process.cwd(),
+        environment,
+      );
+      const commit = capture('git', ['-C', temporary, 'rev-parse', 'HEAD']).trim();
+      return {
+        repoRoot: temporary,
+        label: repository,
+        ref,
+        commit,
+        cleanup: () => rmSync(temporary, { recursive: true, force: true }),
+      };
+    } catch (error) {
+      if (temporary) {
+        rmSync(temporary, { recursive: true, force: true });
+      }
+      lastError = error;
+    }
+  }
 
-  return {
-    repoRoot: temporary,
-    label: repository,
-    ref,
-    commit,
-    cleanup: () => rmSync(temporary, { recursive: true, force: true }),
-  };
+  const detail = lastError instanceof Error ? lastError.message.split('\n')[0] : String(lastError);
+  throw new Error(`无法拉取骨架仓库（已尝试 ${candidates.join('、')}）：${detail}`);
 }
 
 /**
@@ -164,7 +236,7 @@ function copySkeleton(source, destination) {
   mkdirSync(destination, { recursive: true });
   cpSync(source, destination, {
     recursive: true,
-    filter: (path) => !IGNORED_COPY.has(path.split('/').at(-1)),
+    filter: (path) => !IGNORED_COPY.has(basename(path)),
   });
 }
 
