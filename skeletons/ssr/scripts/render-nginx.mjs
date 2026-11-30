@@ -13,12 +13,11 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import process from 'node:process';
 
 const ROOT = process.cwd();
 const DEFAULT_CONFIG = 'config/deploy/release.json';
-const DEFAULT_TEMPLATE = 'docs/deployment/nginx.example.conf';
 const DEFAULT_OUT = 'dist/.deploy/nginx';
 const DEFAULT_MULTI_OUT = 'dist/.deploy/nginx/default.conf';
 const APP_START = '# <app-locations-start>';
