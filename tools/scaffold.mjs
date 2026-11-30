@@ -382,6 +382,22 @@ function main() {
       )}\n`,
     );
 
+    // 规则锁必须按实际生成的 docs/rules 播种；骨架里携带的锁只是占位，
+    // 空基线会让后续 sync 把每个规则都判成冲突。
+    run(
+      process.execPath,
+      [
+        join(source.repoRoot, 'tools', 'seed-rules-lock.mjs'),
+        '--root',
+        staging,
+        '--commit',
+        source.commit,
+        '--variant',
+        type,
+      ],
+      source.repoRoot,
+    );
+
     if (!options['no-git']) {
       run('git', ['init', '--quiet'], staging);
       run('git', ['symbolic-ref', 'HEAD', `refs/heads/${DEFAULT_BRANCH}`], staging);

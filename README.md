@@ -19,8 +19,8 @@ rules/          规则单源，物化进各 skeleton 的 docs/rules/
   rn/           RN 规则，模板同层放在 rules/rn/templates/
 templates/      文件级模板：单文件 / 单模块骨架
   frontend/     业务模块参考模板
-skills/         initialize-project（spa/ssr/rn/monorepo 统一入口）、sync-architecture-rules
-tools/          materialize、check-init-smoke、check-doc-links、check-toolchain、project/
+skills/         initialize-project（spa/ssr/rn/monorepo 统一入口）、sync-architecture-rules、upgrade-project
+tools/          materialize、check-init-smoke、check-sync-upgrade-smoke、check-doc-links、check-toolchain、project/
 manifests/      每个变体消费的规则层与门禁集合
 docs/           本仓库自身的迁移记录、规则归因与审计
 ```
@@ -41,7 +41,7 @@ docs/           本仓库自身的迁移记录、规则归因与审计
 
 ```bash
 npx skills add somnus9527/web-architecture-skeleton \
-  --skill initialize-project --skill sync-architecture-rules
+  --skill initialize-project --skill sync-architecture-rules --skill upgrade-project
 
 # 只列出仓库里可装的技能，不安装
 npx skills add somnus9527/web-architecture-skeleton --list
@@ -65,15 +65,25 @@ node tools/scaffold.mjs --type spa --name my-app --target ../my-app
 技能本体（`SKILL.md` 的话术、流程、参数契约）装的是快照，仓库改了它不会自动更新：
 
 ```bash
-npx skills update initialize-project sync-architecture-rules   # 加 -g 更新全局安装
+npx skills update initialize-project sync-architecture-rules upgrade-project   # 加 -g 更新全局安装
 # 等价于重装
-npx skills add somnus9527/web-architecture-skeleton --skill initialize-project --skill sync-architecture-rules
+npx skills add somnus9527/web-architecture-skeleton --skill initialize-project --skill sync-architecture-rules --skill upgrade-project
 ```
 
-模板、规则、门禁与脚本随**最新 tag** 自动生效，更新它们**不需要**更新技能；只有技能话术或参数契约
-变化时才需要更新。每份技能在 `metadata.version` 标注自身版本，`initialize-project` 另有
+模板、规则、门禁与脚本随**最新 tag** 自动生效，**新初始化**的项目不需要更新技能；已有项目要拿到
+新版本，用 `upgrade-project`（完整版本升级）或 `sync-architecture-rules`（同版本规则/受管资产同步），
+见下节。每份技能在 `metadata.version` 标注自身版本，`initialize-project` 另有
 `metadata.contract` 与脚手架 `SKILL_CONTRACT_VERSION` 对应；契约不一致时脚手架会直接报错并提示更新
 技能。技能执行时也会对比最新 tag 里同名 SKILL.md 的 `metadata.version`，落后就提示更新。
+
+### 已有项目更新
+
+- **只同步规则/受管资产**：`sync-architecture-rules`。规则默认同步；脚本、配置、门禁先扫描项目并出计划，
+  用户确认后才写入，冲突逐项决策。不更新 `architecture-source.json`。
+- **升级到新 tag**：`upgrade-project`。先产出计划与风险（版本跨度、脚本/依赖/配置变化、冲突），
+  用户明确确认后才 apply；apply 后更新来源记录并执行 `pnpm quality:check`。
+- 初始化时生成的 `.agents/architecture-rules-lock.json` 已按实际 `docs/rules` 播种，作为三方基线；
+  空锁会导致所有规则被判冲突。
 
 ## 当前状态
 
@@ -105,7 +115,7 @@ CI 用 `node-version-file: .nvmrc` 与 `pnpm/action-setup` 的 `package_json_fil
 
 ## 自检
 
-仓库自身有四条纯 Node 检查，`.github/workflows/skeleton.yml` 会跑；
+仓库自身有五条纯 Node 检查，`.github/workflows/skeleton.yml` 会跑；
 `.github/workflows/quality.yml` 另外对四个 skeleton 跑质量门禁（三个跑 `pnpm quality:check`，monorepo 跑 `pnpm check && pnpm build`）：
 
 ```bash
@@ -113,9 +123,10 @@ node tools/materialize.mjs && git diff --exit-code   # 物化产物与源一致
 node tools/check-doc-links.mjs                       # 文档不引用仓库外/不存在的文件
 node tools/check-toolchain.mjs                       # Node/pnpm 版本与 Action 运行时一致
 node tools/check-init-smoke.mjs                      # 四个变体能初始化且通过门禁自检
+node tools/check-sync-upgrade-smoke.mjs              # 规则同步、受管资产确认、升级 plan/apply
 ```
 
 第一条防止有人手改 `skeletons/*/docs/rules`；第二条防止跨仓库/跨变体死链；第三条防止 Node 与 pnpm
 的版本在变体、CI 与文档之间漂移；第四条防止改文档时破坏初始化脚本的替换锚点，这是改 AGENTS/README
-时最容易踩的坑。质量矩阵会安装依赖、生成生产 env 并执行
+时最容易踩的坑；第五条用两个本地 tag 验证规则默认同步、受管资产确认和升级 plan/apply。质量矩阵会安装依赖、生成生产 env 并执行
 `check:gates → typecheck → lint → hygiene → test → format → build`。

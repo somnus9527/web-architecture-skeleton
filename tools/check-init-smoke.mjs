@@ -99,6 +99,21 @@ function checkVariant(variant) {
       failures.push(`${variant}: architecture-source.json 缺少 ref/commit`);
     }
 
+    const rulesLock = JSON.parse(readFileSync(join(target, '.agents', 'architecture-rules-lock.json'), 'utf8'));
+    if (!rulesLock.files || Object.keys(rulesLock.files).length === 0) {
+      failures.push(`${variant}: architecture-rules-lock.json 未按 docs/rules 播种`);
+    }
+    if (rulesLock.sourceCommit !== source.commit) {
+      failures.push(`${variant}: rules lock 的 sourceCommit 与来源 commit 不一致`);
+    }
+
+    if (variant === 'spa' || variant === 'ssr') {
+      const releaseConfig = JSON.parse(readFileSync(join(target, 'config', 'deploy', 'release.json'), 'utf8'));
+      if (releaseConfig.entryName !== PROJECT_ID || releaseConfig.projectId !== PROJECT_ID) {
+        failures.push(`${variant}: release.json 未绑定 ${PROJECT_ID}`);
+      }
+    }
+
     if (variant === 'spa') {
       const contract = readFileSync(join(target, 'mocks', 'openapi.yaml'), 'utf8');
       if (contract.includes('__Host-spa-app-session')) {

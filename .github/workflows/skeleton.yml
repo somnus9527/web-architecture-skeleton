@@ -32,6 +32,9 @@ jobs:
       - name: Init smoke test
         run: node tools/check-init-smoke.mjs
 
+      - name: Sync/upgrade smoke test
+        run: node tools/check-sync-upgrade-smoke.mjs
+
       - name: Monorepo template boundaries
         working-directory: skeletons/monorepo
         run: node scripts/check-workspace.mjs
