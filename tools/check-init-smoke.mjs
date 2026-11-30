@@ -264,10 +264,88 @@ function checkSourceRecord() {
   }
 }
 
-const failures = [...VARIANTS.flatMap(checkVariant), ...checkMonorepo(), ...checkSourceRecord()];
+/**
+ * 技能契约校验回归：错误的 --contract 必须被拒绝并提示更新，正确的可正常生成。
+ *
+ * @returns {string[]} 失败描述。
+ */
+function checkSkillContract() {
+  const failures = [];
+  const workdir = mkdtempSync(join(tmpdir(), 'skeleton-contract-'));
+  try {
+    let rejected = false;
+    let detail = '';
+    try {
+      execFileSync(
+        process.execPath,
+        [
+          join(ROOT, 'tools', 'scaffold.mjs'),
+          '--type',
+          'spa',
+          '--name',
+          'smoke-contract',
+          '--target',
+          join(workdir, 'bad'),
+          '--source',
+          ROOT,
+          '--contract',
+          '999',
+          '--no-install',
+          '--no-git',
+          '--skip-check',
+        ],
+        { cwd: ROOT, stdio: 'pipe' },
+      );
+    } catch (error) {
+      rejected = true;
+      detail = error && error.stderr ? String(error.stderr) : '';
+    }
+
+    if (!rejected) {
+      failures.push('skill-contract: 错误的 --contract 未被拒绝');
+    } else if (!detail.includes('契约')) {
+      failures.push('skill-contract: 拒绝信息未提示契约/更新');
+    }
+
+    execFileSync(
+      process.execPath,
+      [
+        join(ROOT, 'tools', 'scaffold.mjs'),
+        '--type',
+        'spa',
+        '--name',
+        'smoke-contract',
+        '--target',
+        join(workdir, 'ok'),
+        '--source',
+        ROOT,
+        '--contract',
+        '1',
+        '--no-install',
+        '--no-git',
+        '--skip-check',
+      ],
+      { cwd: ROOT, stdio: 'pipe' },
+    );
+
+    return failures;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return [`skill-contract: 正确 --contract 生成失败 ${message.split('\n')[0]}`];
+  } finally {
+    rmSync(workdir, { recursive: true, force: true });
+  }
+}
+
+const failures = [
+  ...VARIANTS.flatMap(checkVariant),
+  ...checkMonorepo(),
+  ...checkSourceRecord(),
+  ...checkSkillContract(),
+];
 
 if (failures.length === 0) {
-  process.stdout.write(`初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录\n`);
+  process.stdout.write(`初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录、技能契约\n`);
 } else {
   process.stderr.write(`初始化冒烟测试失败（${failures.length} 项）：\n`);
   for (const failure of failures) {

@@ -45,6 +45,12 @@ const KEBAB_CASE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const IGNORED_COPY = new Set(['node_modules', '.next', 'dist', 'coverage', '.git']);
 
 /**
+ * 技能与脚手架 CLI 的契约版本。SKILL.md 的 metadata.contract 必须与此一致；
+ * 破坏性参数变更时递增，让旧技能在生成前就明确失败并提示更新技能。
+ */
+const SKILL_CONTRACT_VERSION = 1;
+
+/**
  * 读取命令行参数。
  *
  * @returns {Record<string, string|boolean>} 参数集合。
@@ -251,7 +257,7 @@ function main() {
   if (options.help) {
     process.stdout.write(
       '用法：node tools/scaffold.mjs --type <spa|ssr|rn|monorepo> --name <id> [--target <dir>] ' +
-        '[--apps spa:web,ssr:site] [--ref <tag>] [--repo <url>] [--source <dir>] ' +
+        '[--apps spa:web,ssr:site] [--ref <tag>] [--repo <url>] [--source <dir>] [--contract <n>] ' +
         '[--no-install] [--no-git] [--skip-check] [--dry-run]\n',
     );
     return;
@@ -264,6 +270,13 @@ function main() {
   }
   if (!KEBAB_CASE.test(name)) {
     throw new Error(`--name 必须是 kebab-case：${name}`);
+  }
+
+  if (options.contract !== undefined && String(options.contract) !== String(SKILL_CONTRACT_VERSION)) {
+    throw new Error(
+      `技能契约不匹配：当前脚手架要求 contract=${SKILL_CONTRACT_VERSION}，技能传入 ${options.contract}；` +
+        '请运行 npx skills update 更新技能后重试。',
+    );
   }
 
   const target = resolve(typeof options.target === 'string' ? options.target : name);

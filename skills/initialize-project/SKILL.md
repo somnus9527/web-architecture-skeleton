@@ -3,6 +3,8 @@ name: initialize-project
 description: 前端应用初始化技能：按 SPA / SSR / RN / monorepo 从骨架仓库生成新项目。用户要新建前端项目、脚手架、初始化骨架、创建 monorepo 或子应用时使用。
 metadata:
   short-description: 从骨架仓库生成前端项目
+  version: 1.1.0
+  contract: 1
 ---
 
 # 前端应用初始化
@@ -82,21 +84,31 @@ metadata:
    git clone --depth 1 --branch <tag> <repo> <tmp>
    ```
 
-3. 运行脚手架，把 tag 与仓库作为来源记录：
+3. 版本自检（技能可能过期）。读取 `<tmp>/skills/initialize-project/SKILL.md` 的
+   `metadata.version`，与本技能自身 `metadata.version` 比较：
+
+   - 远端更高，或远端缺少 `metadata.version`（旧版 tag）：提示用户运行
+     `npx skills update initialize-project`。模板与规则随 tag 自动更新，升不升主要影响交互话术与参数契约。
+   - 远端主版本更高：**停止**，先让用户更新技能再继续。
+   - 远端不高于本地：继续。
+
+4. 运行脚手架（带契约版本）：
 
    ```bash
    node <tmp>/tools/scaffold.mjs \
      --type <type> --name <name> --target <target> \
-     --source <tmp> --repo <repo> --ref <tag> \
+     --source <tmp> --repo <repo> --ref <tag> --contract <本技能 metadata.contract> \
      [--apps spa:web,ssr:site]
    ```
 
-4. 脚手架负责：复制、身份绑定、`git init`、`pnpm install`、`pnpm quality:check`。
+   若报「技能契约不匹配」，说明技能已过期，先 `npx skills update` 再重试。
+
+5. 脚手架负责：复制、身份绑定、`git init`、`pnpm install`、`pnpm quality:check`。
    - 退出码 0：初始化与检查都通过。
    - 退出码 2：初始化成功，但全量检查未通过；按输出修复后重跑 `pnpm quality:check`。
    - 其他退出码：初始化失败；目标目录不会被留下半成品，临时目录已清理。
 
-5. 汇报：类型、名称、目录、tag 与 commit、检查结果；失败时给出具体失败命令。
+6. 汇报：类型、名称、目录、tag 与 commit、检查结果；失败时给出具体失败命令。
 
 ## 边界
 

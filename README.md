@@ -55,6 +55,21 @@ node tools/scaffold.mjs --type spa --name my-app --target ../my-app
 
 维护者本地调试可直接用 `--source <本仓库路径>` 跳过远程拉取。
 
+### 更新技能
+
+技能本体（`SKILL.md` 的话术、流程、参数契约）装的是快照，仓库改了它不会自动更新：
+
+```bash
+npx skills update initialize-project sync-architecture-rules   # 加 -g 更新全局安装
+# 等价于重装
+npx skills add somnus9527/web-architecture-skeleton --skill initialize-project --skill sync-architecture-rules
+```
+
+模板、规则、门禁与脚本随**最新 tag** 自动生效，更新它们**不需要**更新技能；只有技能话术或参数契约
+变化时才需要更新。每份技能在 `metadata.version` 标注自身版本，`initialize-project` 另有
+`metadata.contract` 与脚手架 `SKILL_CONTRACT_VERSION` 对应；契约不一致时脚手架会直接报错并提示更新
+技能。技能执行时也会对比最新 tag 里同名 SKILL.md 的 `metadata.version`，落后就提示更新。
+
 ## 当前状态
 
 | 项                     | 状态                                                      |

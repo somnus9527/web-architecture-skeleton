@@ -3,6 +3,7 @@ name: sync-architecture-rules
 description: 把上游骨架仓库的最新架构规则同步到当前项目。用户要求检查、拉取或更新 docs/rules 规范时使用；不改项目代码、不合并骨架分支。
 metadata:
   short-description: 同步上游架构规则
+  version: 1.1.0
 ---
 
 # 同步架构规则
@@ -31,19 +32,23 @@ metadata:
    git clone --depth 1 --branch <ref> <repository> <tmp>
    ```
 
-3. 先检查差异（默认只读）：
+3. 版本自检（技能可能过期）。读取 `<tmp>/skills/sync-architecture-rules/SKILL.md` 的
+   `metadata.version`，与本技能自身版本比较：远端更高或缺少该字段（旧版 tag）时提示
+   `npx skills update sync-architecture-rules`（只提示不阻断，规则同步逻辑随 tag 更新）。
+
+4. 先检查差异（默认只读）：
 
    ```bash
    node <tmp>/tools/sync-rules.mjs --root <project> --check
    ```
 
-4. 把差异摘要给用户确认；确认后再写入：
+5. 把差异摘要给用户确认；确认后再写入：
 
    ```bash
    node <tmp>/tools/sync-rules.mjs --root <project> --apply
    ```
 
-5. 写入后重跑一次 `--check`，确认无残留差异；汇报新增/更新/删除的规则文件数与 lock 变化。
+6. 写入后重跑一次 `--check`，确认无残留差异；汇报新增/更新/删除的规则文件数与 lock 变化。
 
 ## 边界
 
