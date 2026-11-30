@@ -43,6 +43,12 @@ const SSH_ENVIRONMENT = {
 
 const SUPPORTED_TYPES = new Set(['spa', 'ssr', 'rn', 'monorepo']);
 const KEBAB_CASE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
+
+/**
+ * 生成项目的默认分支。`git init` 会受全局 init.defaultBranch 影响，
+ * 初始化统一落到 main，避免同一套骨架产出 master/main 两种起点。
+ */
+const DEFAULT_BRANCH = 'main';
 const IGNORED_COPY = new Set(['node_modules', '.next', 'dist', 'coverage', '.git']);
 
 /**
@@ -253,7 +259,8 @@ function copySkeleton(source, destination) {
  * 骨架只提交 `config/env/.env.<env>.example`；构建与测试需要真实文件，而 `.gitignore` 不提交
  * 它们，所以初始化后必须补一步。env 名称从模板推导，不写死：SPA/SSR 是 dev/test/prod，
  * RN 是 development/mock/production/staging/test（映射在各自的 `init-local-env.mjs` 里）。
- * 已存在的文件由该脚本自己跳过，重复执行幂等；没有 `config/env` 或没有 `env:init` 脚本
+ * 用 `--force` 覆盖：骨架工作区可能残留被忽略的本地 env，复制过来的旧值不能带进新项目；
+ * 目标目录是临时 staging，不存在覆盖用户文件的问题。没有 `config/env` 或没有 `env:init` 脚本
  * （如 monorepo 根）直接返回。
  *
  * 这里用 `node <script>` 而不是 `pnpm env:init`：`pnpm run` 在缺少 `node_modules` 时会先自动安装
@@ -285,7 +292,7 @@ function initLocalEnvironments(target) {
     .filter(Boolean);
 
   for (const environment of environments) {
-    run(process.execPath, [join(target, script), environment], target);
+    run(process.execPath, [join(target, script), environment, '--force'], target);
   }
 }
 
@@ -377,6 +384,7 @@ function main() {
 
     if (!options['no-git']) {
       run('git', ['init', '--quiet'], staging);
+      run('git', ['symbolic-ref', 'HEAD', `refs/heads/${DEFAULT_BRANCH}`], staging);
     }
 
     if (existsSync(target)) {

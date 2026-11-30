@@ -3,7 +3,7 @@ name: initialize-project
 description: 前端应用初始化技能：按 SPA / SSR / RN / monorepo 从骨架仓库生成新项目。用户要新建前端项目、脚手架、初始化骨架、创建 monorepo 或子应用时使用。
 metadata:
   short-description: 从骨架仓库生成前端项目
-  version: 1.2.0
+  version: 1.3.0
   contract: 1
 ---
 
@@ -64,7 +64,7 @@ metadata:
 目录    <绝对路径>
 来源    <repo> @ <最新 tag>（执行时解析 commit）
 子应用  <仅 monorepo：spa:web → apps/web …>
-会做    复制骨架 → 身份绑定 → git init → pnpm install → 生成 env → 暂存 → 全量检查
+会做    复制骨架 → 身份绑定 → git init（默认分支 main） → pnpm install → 生成 env → 暂存 → 全量检查
 不会    不建远端仓库、不配域名/Nginx、不写任何密钥、不绑定后端、不代提交
 ```
 
@@ -103,13 +103,13 @@ metadata:
 
    若报「技能契约不匹配」，说明技能已过期，先 `npx skills update` 再重试。
 
-5. 脚手架负责：复制、身份绑定、`git init`、`pnpm install`、按 `config/env/*.example` 生成各环境的
+5. 脚手架负责：复制、身份绑定、`git init`（默认分支 `main`）、`pnpm install`、按 `config/env/*.example` 生成各环境的
    本地 env（不入库）、`git add`（只暂存不提交，让 `--tracked` 门禁有文件可扫）、`pnpm quality:check`。
    - 退出码 0：初始化与检查都通过。
    - 退出码 2：初始化成功，但全量检查未通过；按输出修复后重跑 `pnpm quality:check`。
    - 其他退出码：初始化失败；目标目录不会被留下半成品，临时目录已清理。
 
-6. 汇报：类型、名称、目录、tag 与 commit、检查结果；失败时给出具体失败命令。项目结束时是
+6. 汇报：类型、名称、目录、默认分支、tag 与 commit、检查结果；失败时给出具体失败命令。项目结束时是
    「已暂存、未提交」状态，首个提交由用户按自己的提交规范完成。
 
 ## 边界

@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -235,6 +235,7 @@ function replaceRuntimeIdentity(values, dryRun) {
     ['spa-app-frontend-version', values.versionChannel],
     ['spa-app:last-refreshed-version', values.versionStorageKey],
     ['spa-app:session.v1', values.sessionStorageKey],
+    ['__Host-spa-app-session', `__Host-${values.projectId}-session`],
   ];
 
   for (const relativePath of RUNTIME_IDENTITY_FILES) {
@@ -242,7 +243,7 @@ function replaceRuntimeIdentity(values, dryRun) {
     const source = readFileSync(filePath, 'utf8');
     let updated = replacements.reduce((content, [from, to]) => content.replaceAll(from, to), source);
 
-    if (relativePath.startsWith('.env.')) {
+    if (basename(relativePath).startsWith('.env.')) {
       updated = replaceRequired(updated, 'VITE_APP_BASE_PATH=/', `VITE_APP_BASE_PATH=${values.basePath}`, relativePath);
     }
     if (relativePath.startsWith('.github/workflows/')) {
@@ -288,7 +289,7 @@ function updateReadme(source, values) {
 - 前端根：当前仓库。
 - 后端根与交付文档根：${
     values.backendRoot === 'N/A'
-      ? '无配套后端，后端根为 `N/A`，交付文档根为当前仓库 `。'
+      ? '无配套后端，后端根为 `N/A`，交付文档根为当前仓库 `.`。'
       : `\`${values.backendRoot}\`。`
   }
 - 仓库关系只记录相对路径，不得写个人绝对路径。

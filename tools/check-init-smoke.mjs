@@ -99,6 +99,16 @@ function checkVariant(variant) {
       failures.push(`${variant}: architecture-source.json 缺少 ref/commit`);
     }
 
+    if (variant === 'spa') {
+      const contract = readFileSync(join(target, 'mocks', 'openapi.yaml'), 'utf8');
+      if (contract.includes('__Host-spa-app-session')) {
+        failures.push('spa: OpenAPI 仍使用占位 cookie __Host-spa-app-session');
+      }
+      if (!contract.includes(`__Host-${PROJECT_ID}-session`)) {
+        failures.push(`spa: OpenAPI cookie 未绑定为 __Host-${PROJECT_ID}-session`);
+      }
+    }
+
     for (const file of listMarkdown(target)) {
       const content = readFileSync(file, 'utf8');
       for (const { pattern, reason } of FORBIDDEN_PATTERNS) {
@@ -341,8 +351,9 @@ function checkSkillContract() {
 }
 
 /**
- * env 生成与暂存回归：模板里的每个 env 都要落地成可构建的本地文件，且生成物要进索引，
- * 否则 `quality:check` 里走 `git ls-files` 的门禁会在空集上「通过」。
+ * env 生成、部署路径与暂存回归：模板里的每个 env 都要落地成可构建的本地文件，
+ * base path 要按项目 ID 绑定，生成物要进索引，默认分支必须是 main。
+ * 否则 `quality:check` 里走 `git ls-files` 的门禁会在空集上「通过」，部署路径也会退回根路径。
  *
  * 用 --no-install 运行（不联网、不占磁盘）：env 初始化脚本由脚手架直接用 `node` 调用，
  * 不经过 `pnpm run`，因此不需要 node_modules。
@@ -353,6 +364,8 @@ function checkEnvAndStaging() {
   const failures = [];
   const workdir = mkdtempSync(join(tmpdir(), 'skeleton-env-'));
   const target = join(workdir, 'smoke-env');
+  const projectId = 'smoke-env';
+  const expectedBasePath = `/${projectId}/`;
 
   try {
     execFileSync(
@@ -376,6 +389,36 @@ function checkEnvAndStaging() {
       if (!existsSync(join(target, 'config', 'env', `.env.${environment}`))) {
         failures.push(`env: 未按模板生成 config/env/.env.${environment}`);
       }
+    }
+
+    for (const name of [
+      '.env.example',
+      '.env.mock',
+      '.env.dev.example',
+      '.env.test.example',
+      '.env.prod.example',
+      '.env.dev',
+      '.env.test',
+      '.env.prod',
+    ]) {
+      const envFile = join(target, 'config', 'env', name);
+      if (!existsSync(envFile)) {
+        failures.push(`env: 缺少 config/env/${name}`);
+      } else if (!readFileSync(envFile, 'utf8').includes(`VITE_APP_BASE_PATH=${expectedBasePath}`)) {
+        failures.push(`env: ${name} 的 VITE_APP_BASE_PATH 未绑定为 ${expectedBasePath}`);
+      }
+    }
+
+    const branch = execFileSync('git', ['-C', target, 'symbolic-ref', '--short', 'HEAD'], {
+      encoding: 'utf8',
+    }).trim();
+    if (branch !== 'main') {
+      failures.push(`git: 默认分支应为 main，实际 ${branch}`);
+    }
+
+    const readme = readFileSync(join(target, 'README.md'), 'utf8');
+    if (!readme.includes('交付文档根为当前仓库 `.`。')) {
+      failures.push('README: 无后端绑定的交付文档根描述不完整');
     }
 
     const tracked = execFileSync('git', ['-C', target, 'ls-files'], { encoding: 'utf8' })
@@ -418,7 +461,7 @@ const failures = [
 
 if (failures.length === 0) {
   process.stdout.write(
-    `初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录、技能契约、env 与暂存\n`,
+    `初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录、技能契约、env、base path、暂存与默认分支\n`,
   );
 } else {
   process.stderr.write(`初始化冒烟测试失败（${failures.length} 项）：\n`);
