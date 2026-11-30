@@ -2,14 +2,14 @@
 
 发布前由应用 owner 与运维共同确认：
 
-| 配置                 | 取值来源 / 默认                                |
-| -------------------- | ---------------------------------------------- |
-| `VITE_APP_BASE_PATH` | `/<entry-name>/`，与 `release.json` 的 basePath 一致 |
-| Nginx `root`         | `release.json` 的 `webRoot`（默认 `/var/www`） |
-| 入口槽位             | `<webRoot>/<entryName>` -> `<appRoot>/current` |
+| 配置                 | 取值来源 / 默认                                        |
+| -------------------- | ------------------------------------------------------ |
+| `VITE_APP_BASE_PATH` | `/<entry-name>/`，与 `release.json` 的 basePath 一致   |
+| Nginx `root`         | `release.json` 的 `webRoot`（默认 `/var/www`）         |
+| 入口槽位             | `<webRoot>/<entryName>` -> `<appRoot>/current`         |
 | 发布根               | `release.json` 的 `appRoot`（默认 `/srv/<entryName>`） |
-| API location         | `/api/`                                        |
-| API upstream         | `release.json` 的 `apiUpstream`                |
+| API location         | `/api/`                                                |
+| API upstream         | `release.json` 的 `apiUpstream`                        |
 
 交接必须提供：
 

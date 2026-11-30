@@ -4,14 +4,14 @@
 
 ## 目录
 
-| 路径                 | 内容                                                       |
-| -------------------- | ---------------------------------------------------------- |
-| `config/env/`        | `.env.example`、`.env.mock`、`.env.<env>.example` 环境模板 |
-| `config/lint/`       | `commitlint.config.cjs`                                    |
-| `config/test/`       | `vitest.config.ts`、`playwright.config.ts`                 |
-| `config/typescript/` | `tsconfig.build.json`（Next 生产构建类型检查）             |
+| 路径                 | 内容                                                        |
+| -------------------- | ----------------------------------------------------------- |
+| `config/env/`        | `.env.example`、`.env.mock`、`.env.<env>.example` 环境模板  |
+| `config/lint/`       | `commitlint.config.cjs`                                     |
+| `config/test/`       | `vitest.config.ts`、`playwright.config.ts`                  |
+| `config/typescript/` | `tsconfig.build.json`（Next 生产构建类型检查）              |
 | `config/deploy/`     | `ecosystem.config.cjs`、`release.json`（发布根与 upstream） |
-| `config/policy/`     | 许可证、安全、SRI、仓库卫生等门禁策略 JSON                 |
+| `config/policy/`     | 许可证、安全、SRI、仓库卫生等门禁策略 JSON                  |
 
 ## 必须留在根目录的文件
 

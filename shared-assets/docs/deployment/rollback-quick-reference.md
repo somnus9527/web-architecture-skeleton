@@ -190,16 +190,16 @@ tail -n 100 /data/logs/<app>-web/<app>-web-error.log
 
 ## 7. 一页决策表
 
-| 你的部署方式               | 服务器回滚命令                                                                |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| 软链 SPA                   | `bash scripts/deploy.sh rollback --health-url http://127.0.0.1/<entry>/version.json` |
+| 你的部署方式               | 服务器回滚命令                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| 软链 SPA                   | `bash scripts/deploy.sh rollback --health-url http://127.0.0.1/<entry>/version.json`      |
 | 软链 SSR                   | `bash scripts/deploy.sh rollback --health-url http://127.0.0.1:<port>/<entry>-api/health` |
-| 无软链 SPA 固定入口        | 恢复 `.release/previous/index.html` + `version.json`；固定 root 不需要 reload |
-| 无软链 SPA Nginx root 切换 | 恢复 `<app>.conf.previous` → `nginx -t && nginx -s reload`                    |
-| 无软链 SSR 版本目录        | `RELEASE_DIR=<old> pm2 startOrReload ...` → 健康检查 → `pm2 save`             |
-| 无软链 SSR 固定目录        | 从备份 `cp -a` 覆盖 → `pm2 reload` → 健康检查                                 |
-| 云效 OSS/静态部署          | 云效回滚对象版本；刷新 CDN，无需服务器命令                                    |
-| 云效无构建部署             | 不支持回滚；手工处理                                                          |
+| 无软链 SPA 固定入口        | 恢复 `.release/previous/index.html` + `version.json`；固定 root 不需要 reload             |
+| 无软链 SPA Nginx root 切换 | 恢复 `<app>.conf.previous` → `nginx -t && nginx -s reload`                                |
+| 无软链 SSR 版本目录        | `RELEASE_DIR=<old> pm2 startOrReload ...` → 健康检查 → `pm2 save`                         |
+| 无软链 SSR 固定目录        | 从备份 `cp -a` 覆盖 → `pm2 reload` → 健康检查                                             |
+| 云效 OSS/静态部署          | 云效回滚对象版本；刷新 CDN，无需服务器命令                                                |
+| 云效无构建部署             | 不支持回滚；手工处理                                                                      |
 
 更细的目录布局与失败处理见 [`symlink-release.md`](./symlink-release.md) 和 [`no-symlink-release.md`](./no-symlink-release.md)。
 

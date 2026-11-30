@@ -152,9 +152,7 @@ function main() {
   }
 
   if (skippedSecrets.length > 0) {
-    process.stderr.write(
-      `WARN: 以下敏感变量未写入制品（需要 --include-secret-keys）: ${skippedSecrets.join(', ')}\n`,
-    );
+    process.stderr.write(`WARN: 以下敏感变量未写入制品（需要 --include-secret-keys）: ${skippedSecrets.join(', ')}\n`);
   }
 
   if (included.length === 0) {
