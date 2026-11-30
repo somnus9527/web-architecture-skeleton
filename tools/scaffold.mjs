@@ -17,6 +17,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -247,6 +248,48 @@ function copySkeleton(source, destination) {
 }
 
 /**
+ * 按模板生成本地 env 文件。
+ *
+ * 骨架只提交 `config/env/.env.<env>.example`；构建与测试需要真实文件，而 `.gitignore` 不提交
+ * 它们，所以初始化后必须补一步。env 名称从模板推导，不写死：SPA/SSR 是 dev/test/prod，
+ * RN 是 development/mock/production/staging/test（映射在各自的 `init-local-env.mjs` 里）。
+ * 已存在的文件由该脚本自己跳过，重复执行幂等；没有 `config/env` 或没有 `env:init` 脚本
+ * （如 monorepo 根）直接返回。
+ *
+ * 这里用 `node <script>` 而不是 `pnpm env:init`：`pnpm run` 在缺少 `node_modules` 时会先自动安装
+ * 依赖（`--no-install` 与冒烟测试因此会联网跑几分钟），脚本路径仍从 `package.json` 的 `env:init`
+ * 解析，保持单一来源。
+ *
+ * @param {string} target - 项目根目录。
+ * @returns {void}
+ */
+function initLocalEnvironments(target) {
+  const envDirectory = join(target, 'config', 'env');
+  if (!existsSync(envDirectory)) {
+    return;
+  }
+
+  const manifest = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8'));
+  const command = manifest.scripts?.['env:init'];
+  if (typeof command !== 'string') {
+    return;
+  }
+
+  const script = command.split(/\s+/u).find((token) => /\.(?:mjs|cjs|js)$/u.test(token));
+  if (!script || !existsSync(join(target, script))) {
+    return;
+  }
+
+  const environments = readdirSync(envDirectory)
+    .map((file) => /^\.env\.([a-z][a-z0-9-]*)\.example$/u.exec(file)?.[1])
+    .filter(Boolean);
+
+  for (const environment of environments) {
+    run(process.execPath, [join(target, script), environment], target);
+  }
+}
+
+/**
  * 生成项目。
  *
  * @param {Record<string, string|boolean>} options - 参数。
@@ -360,6 +403,16 @@ function main() {
 
     if (!options['no-install']) {
       run('pnpm', ['install'], target);
+    }
+
+    initLocalEnvironments(target);
+
+    // 门禁里的 `--tracked` 检查走 `git ls-files`：没有提交、也没暂存时索引为空，它们会扫 0 个文件
+    // 后打印「通过」。暂存（不提交）让这些门禁真正覆盖生成源码，同时保住「脚手架不代提交」的边界。
+    if (!options['no-git']) {
+      run('git', ['add', '--all'], target);
+    } else if (!options['skip-check'] && !options['no-install']) {
+      process.stderr.write('已跳过 git 初始化：--tracked 门禁将在空索引上运行，结果仅供参考。\n');
     }
 
     if (!options['skip-check'] && !options['no-install']) {

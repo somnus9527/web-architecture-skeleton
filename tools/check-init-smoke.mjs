@@ -6,9 +6,10 @@
  * 1. 初始化脚本能跑完（文档锚点没有失配）；
  * 2. 生成物里没有已下线的后端规则与模板仓引用；
  * 3. 生成物仍能通过静态门禁自检（scripts/verify-gates.mjs，不含安装与编译）；
- * 4. 同时给 --source 与 --repo/--ref 时，来源记录取后者而非 working-tree。
+ * 4. 同时给 --source 与 --repo/--ref 时，来源记录取后者而非 working-tree；
+ * 5. 生成物按模板生成本地 env，且被 git 暂存（跟踪型门禁有文件可扫）。
  *
- * 注意：本脚本用 --no-install --skip-check 运行，只覆盖身份绑定与静态门禁；
+ * 注意：本脚本用 --no-install --skip-check 运行，只覆盖身份绑定、env 生成、暂存与静态门禁；
  * 真装依赖后的 pnpm quality:check 由 CI 的质量矩阵另行覆盖。
  *
  * 用法：node tools/check-init-smoke.mjs
@@ -339,15 +340,86 @@ function checkSkillContract() {
   }
 }
 
+/**
+ * env 生成与暂存回归：模板里的每个 env 都要落地成可构建的本地文件，且生成物要进索引，
+ * 否则 `quality:check` 里走 `git ls-files` 的门禁会在空集上「通过」。
+ *
+ * 用 --no-install 运行（不联网、不占磁盘）：env 初始化脚本由脚手架直接用 `node` 调用，
+ * 不经过 `pnpm run`，因此不需要 node_modules。
+ *
+ * @returns {string[]} 失败描述。
+ */
+function checkEnvAndStaging() {
+  const failures = [];
+  const workdir = mkdtempSync(join(tmpdir(), 'skeleton-env-'));
+  const target = join(workdir, 'smoke-env');
+
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        join(ROOT, 'tools', 'scaffold.mjs'),
+        '--type',
+        'spa',
+        '--name',
+        'smoke-env',
+        '--target',
+        target,
+        '--source',
+        ROOT,
+        '--no-install',
+      ],
+      { cwd: ROOT, stdio: 'pipe' },
+    );
+
+    for (const environment of ['dev', 'test', 'prod']) {
+      if (!existsSync(join(target, 'config', 'env', `.env.${environment}`))) {
+        failures.push(`env: 未按模板生成 config/env/.env.${environment}`);
+      }
+    }
+
+    const tracked = execFileSync('git', ['-C', target, 'ls-files'], { encoding: 'utf8' })
+      .split('\n')
+      .filter(Boolean);
+    if (tracked.length === 0) {
+      failures.push('staging: 生成物未进入 git 索引，--tracked 门禁会扫 0 个文件');
+    }
+
+    // 模板（*.example）与公开的 .env.mock 本来就入库，只拦 init-local-env 生成的本地取值文件。
+    const stagedLocalEnv = tracked.filter((file) => {
+      const name = file.slice(file.lastIndexOf('/') + 1);
+      return (
+        file.startsWith('config/env/') &&
+        name.startsWith('.env.') &&
+        !name.endsWith('.example') &&
+        name !== '.env.mock'
+      );
+    });
+    if (stagedLocalEnv.length > 0) {
+      failures.push(`staging: 本地 env 文件被暂存（应被忽略）：${stagedLocalEnv.join('、')}`);
+    }
+
+    return failures;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return [`env/staging: 初始化失败 ${detail.split('\n')[0]}`];
+  } finally {
+    rmSync(workdir, { recursive: true, force: true });
+  }
+}
+
 const failures = [
   ...VARIANTS.flatMap(checkVariant),
   ...checkMonorepo(),
   ...checkSourceRecord(),
   ...checkSkillContract(),
+  ...checkEnvAndStaging(),
 ];
 
 if (failures.length === 0) {
-  process.stdout.write(`初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录、技能契约\n`);
+  process.stdout.write(
+    `初始化冒烟测试通过：${VARIANTS.join('、')}、monorepo、来源记录、技能契约、env 与暂存\n`,
+  );
 } else {
   process.stderr.write(`初始化冒烟测试失败（${failures.length} 项）：\n`);
   for (const failure of failures) {

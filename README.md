@@ -54,7 +54,9 @@ node tools/scaffold.mjs --type spa --name my-app --target ../my-app
 [skills](https://skills.sh) CLI：默认装进当前项目，加 `-g` 装到用户目录）。
 
 `--type` 支持 `spa` / `ssr` / `rn` / `monorepo`；monorepo 用 `--apps spa:web,ssr:site` 指定子应用。
-脚手架按最新 tag 拉取模板，完成后自动执行 `pnpm quality:check`（monorepo 为 `pnpm check`）。
+脚手架按最新 tag 拉取模板，装完依赖后按 `config/env/*.example` 生成各环境的本地 env（这些文件不入库），
+再把生成物 `git add` 进索引（只暂存、不提交）——`quality:check` 里的 `--tracked` 门禁按 `git ls-files`
+取文件，不暂存就会在空集上「通过」。最后自动执行 `pnpm quality:check`（monorepo 为 `pnpm check`）。
 
 维护者本地调试可直接用 `--source <本仓库路径>` 跳过远程拉取。
 
