@@ -106,6 +106,7 @@ const requiredScripts = [
   'quality:check',
   'check:hygiene',
   'check:gates',
+  'check:config',
   'env:init',
   ...(isWebVariant
     ? ['check:security', 'check:changed', 'check:architecture', 'check:seo', 'check:ui', 'check:reuse', 'check:logs']
@@ -128,7 +129,7 @@ check(
   `.nvmrc=${nvmrc || '缺失'} / engines.node=${enginesNode || '缺失'}`,
 );
 
-for (const script of ['check-repo-hygiene.mjs', 'verify-gates.mjs', 'init-local-env.mjs']) {
+for (const script of ['check-repo-hygiene.mjs', 'check-config-layout.mjs', 'verify-gates.mjs', 'init-local-env.mjs']) {
   check(`scripts/${script} 存在`, existsSync(join(ROOT, 'scripts', script)));
 }
 if (isWebVariant) {
@@ -156,7 +157,7 @@ if (isWebVariant) {
   check('package.json 含 deploy', typeof scripts.deploy === 'string');
 }
 
-check('.repo-hygiene.json 存在', existsSync(join(ROOT, '.repo-hygiene.json')));
+check('config/policy/repo-hygiene.json 存在', existsSync(join(ROOT, 'config/policy/repo-hygiene.json')));
 
 const preCommit = existsSync(join(ROOT, '.husky/pre-commit'))
   ? readFileSync(join(ROOT, '.husky/pre-commit'), 'utf8')
@@ -181,7 +182,7 @@ if (isWebVariant) {
   check('存在 Full / Fast / Changed 三档脚本', hasPushTiers(scripts));
 }
 
-const gateConfig = readJson('.repo-gates.json') ?? {};
+const gateConfig = readJson('config/policy/repo-gates.json') ?? {};
 const ciCommands = gateConfig.ciCommands ?? ['check:hygiene', 'check:gates', 'test', 'build'];
 
 // 门禁权威在本地 hook：CI 可能是 GitHub Actions / 云效 Flow / Gitee Go，也可能是私有构建，

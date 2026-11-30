@@ -25,6 +25,9 @@ manifests/      每个变体消费的规则层与门禁集合
 docs/           本仓库自身的迁移记录、规则归因与审计
 ```
 
+各 skeleton 的项目配置统一收在根 `config/`（`env`、`lint`、`build`、`test`、`typescript`、`policy`、
+`deploy`）；根目录只保留工具硬编码或生态约定的入口，清单与理由见各 skeleton 的 `config/README.md`。
+
 `rules/`、`templates/`、`skills/`、`tools/`、`manifests/` 是源，只在这里编辑；RN 的代码模板刻意放在
 `rules/rn/templates/`：规则里有 27 处引用它们，必须与规则一起交付，不能留在仓库级 `templates/`；
 `skeletons/<variant>/docs/rules/` 与 `scripts/` 是物化产物，由脚本生成，CI 校验一致。

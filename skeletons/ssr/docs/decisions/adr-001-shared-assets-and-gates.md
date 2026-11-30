@@ -33,7 +33,7 @@
 
 - 改规则必须改 `rules/` 并运行 `node tools/materialize.mjs`；直接改产物会被 CI 打回。
 - 新增共享能力需要先在 `shared-capabilities.md` 登记，否则架构测试会失败。
-- 卫生阈值与白名单集中在 `.repo-hygiene.json`，按项目素材规模调整，不放宽检查类别。
+- 卫生阈值与白名单集中在 `config/policy/repo-hygiene.json`，按项目素材规模调整，不放宽检查类别。
 
 ## 重新评估条件
 

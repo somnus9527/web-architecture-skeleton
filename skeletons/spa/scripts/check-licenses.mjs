@@ -20,7 +20,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
-const POLICY_PATH = '.license-policy.json';
+const POLICY_PATH = 'config/policy/license-policy.json';
 const DEFAULT_NOTICE_FILE = 'THIRD_PARTY_NOTICES.md';
 const NOTICE_SIZE_LIMIT = 280_000;
 

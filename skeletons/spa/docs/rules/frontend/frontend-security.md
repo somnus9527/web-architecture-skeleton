@@ -103,7 +103,7 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 
 1. URL 带版本号且不可变：`https://cdn.vendor.com/sdk@1.2.3/sdk.min.js`；禁止 `latest`、无版本别名或带时间戳的地址。
 2. 算 SHA-384：`curl -sSL <url> | openssl dgst -sha384 -binary | openssl base64 -A`，得到 `sha384-...`。
-3. 在 `.sri-allowlist.json` 登记 `url` / `integrity` / `reason` / `owner` / `expiresAt`；外链必须有复核期限。
+3. 在 `config/policy/sri-allowlist.json` 登记 `url` / `integrity` / `reason` / `owner` / `expiresAt`；外链必须有复核期限。
 4. 标签写全：`<script src="..." integrity="sha384-..." crossorigin="anonymous">`，`integrity` 与清单逐字一致；
    样式表同理 `<link rel="stylesheet" href="..." integrity="..." crossorigin="anonymous">`。
 5. CSP 放行该源：SPA 改 `nginx.example.conf` 的 `script-src`，SSR 改 `buildContentSecurityPolicy()`；

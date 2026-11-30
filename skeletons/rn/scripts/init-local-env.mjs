@@ -13,7 +13,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
-const ENV_DIRECTORY = 'env';
+const ENV_DIRECTORY = 'config/env';
 const REQUIRED_KEYS = ['EXPO_PUBLIC_APP_ENV', 'EXPO_PUBLIC_API_BASE_URL'];
 
 /**

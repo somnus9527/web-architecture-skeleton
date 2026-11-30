@@ -19,12 +19,12 @@ const PLACEHOLDER_APP_NAME = `${PLACEHOLDER_PROJECT_ID}-web`;
 const ROUTE_DIRECTORY = join('src', 'app', `${PLACEHOLDER_PROJECT_ID}-api`);
 const RUNTIME_IDENTITY_FILES = [
   '.agents/verification.md',
-  '.env.example',
-  '.env.mock',
-  '.env.dev.example',
-  '.env.test.example',
-  '.env.prod.example',
-  'ecosystem.config.cjs',
+  'config/env/.env.example',
+  'config/env/.env.mock',
+  'config/env/.env.dev.example',
+  'config/env/.env.test.example',
+  'config/env/.env.prod.example',
+  'config/deploy/ecosystem.config.cjs',
   'mock/openapi.yaml',
   'package.json',
   'scripts/deploy.sh',

@@ -27,14 +27,14 @@ const WORKSPACE_ONLY_ENTRIES = new Set([
   '.prettierrc.json',
   '.prettierignore',
   '.editorconfig',
-  'commitlint.config.cjs',
+  'config/lint/commitlint.config.cjs',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'README.md',
   'AGENTS.md',
   '.gitignore',
   '.nvmrc',
-  '.repo-hygiene.json',
+  'config/policy/repo-hygiene.json',
   'node_modules',
   '.next',
   'dist',
@@ -319,7 +319,7 @@ function inheritTsconfig(appDirectory) {
   for (const file of readdirSync(appDirectory).filter((name) => /^tsconfig.*\.json$/u.test(name))) {
     const path = join(appDirectory, file);
     let content = readFileSync(path, 'utf8');
-    if (content.includes('../../tsconfig.base.json')) {
+    if (content.includes('../../config/typescript/tsconfig.base.json')) {
       continue;
     }
 
@@ -329,7 +329,7 @@ function inheritTsconfig(appDirectory) {
         '"compilerOptions": {\n    "noUncheckedIndexedAccess": false,\n    "exactOptionalPropertyTypes": false,\n    "verbatimModuleSyntax": false,\n    "noImplicitOverride": false,',
       );
     }
-    content = content.replace(/^\{/u, '{\n  "extends": "../../tsconfig.base.json",');
+    content = content.replace(/^\{/u, '{\n  "extends": "../../config/typescript/tsconfig.base.json",');
 
     writeFileSync(path, content);
   }

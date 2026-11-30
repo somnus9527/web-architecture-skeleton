@@ -34,10 +34,10 @@ function readTsConfig(): ITsConfigShape {
 /**
  * 读取 jest 配置文本。
  *
- * @returns jest.config.js 内容。
+ * @returns config/test/jest.config.js 内容。
  */
 function readJestConfig(): string {
-  return readFileSync(join(process.cwd(), 'jest.config.js'), 'utf8');
+  return readFileSync(join(process.cwd(), 'config/test/jest.config.js'), 'utf8');
 }
 
 describe('rn path alias config', () => {

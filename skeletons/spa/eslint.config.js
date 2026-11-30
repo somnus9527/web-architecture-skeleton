@@ -14,7 +14,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['*.cjs', 'scripts/**/*.{js,mjs,cjs}'],
+    files: ['*.cjs', 'config/**/*.cjs', 'scripts/**/*.{js,mjs,cjs}'],
     languageOptions: {
       globals: {
         __dirname: 'readonly',

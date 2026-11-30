@@ -16,10 +16,11 @@
     "format:check": "pnpm -r --if-present format:check && prettier --check .",
     "check:workspace": "node scripts/check-workspace.mjs",
     "check:hygiene": "node scripts/check-repo-hygiene.mjs --tracked",
-    "check": "pnpm check:workspace && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm test && pnpm format:check",
+    "check": "pnpm check:workspace && pnpm check:config && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm test && pnpm format:check",
     "prepare": "husky",
     "verify:push": "pnpm check",
-    "verify:push:changed": "pnpm check:workspace && pnpm check:hygiene"
+    "verify:push:changed": "pnpm check:workspace && pnpm check:config && pnpm check:hygiene",
+    "check:config": "node scripts/check-config-layout.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.0",

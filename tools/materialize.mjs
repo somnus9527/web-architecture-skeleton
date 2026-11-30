@@ -310,7 +310,9 @@ function materialize(variant) {
     cpSync(join(projectScripts, name), join(scriptTarget, name));
   }
   if (manifest.hygiene !== false) {
-    cpSync(join(ROOT, 'tools', 'project', 'repo-hygiene.json'), join(ROOT, 'skeletons', variant, '.repo-hygiene.json'));
+    const policyTarget = join(ROOT, 'skeletons', variant, 'config', 'policy');
+    mkdirSync(policyTarget, { recursive: true });
+    cpSync(join(ROOT, 'tools', 'project', 'repo-hygiene.json'), join(policyTarget, 'repo-hygiene.json'));
   }
 
   const skillTarget = join(ROOT, 'skeletons', variant, '.agents', 'skills');

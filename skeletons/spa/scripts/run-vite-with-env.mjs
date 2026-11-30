@@ -1,8 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { basename } from 'node:path';
 import process from 'node:process';
 
+const VITE_CONFIG = 'config/build/vite.config.ts';
+
 function inferAppEnvFromFile(envFile) {
-  return envFile.match(/^\.env\.(mock|dev|test|prod)$/u)?.[1];
+  return basename(envFile).match(/^\.env\.(mock|dev|test|prod)$/u)?.[1];
 }
 
 function loadEnvFileOrInjectedEnv(envFile) {
@@ -41,6 +44,11 @@ function createDeploymentVersion(appEnv) {
 
 async function runViteWithEnv(envFile, viteArgs) {
   loadEnvFileOrInjectedEnv(envFile);
+
+  // 配置已下沉到 config/build/，漏传 --config 时 Vite 会静默用默认配置；这里兜底补齐。
+  if (!viteArgs.includes('--config')) {
+    viteArgs.push('--config', VITE_CONFIG);
+  }
 
   const isBuild = viteArgs[0] === 'build';
   const deploymentVersion = isBuild

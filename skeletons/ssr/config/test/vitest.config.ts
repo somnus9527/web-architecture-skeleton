@@ -1,6 +1,9 @@
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
+
+/** 配置文件位于 config/test/，显式声明项目根，保证 setupFiles 与覆盖率路径稳定。 */
+const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /**
  * Vitest 配置。默认 jsdom 环境服务组件测试；
@@ -8,10 +11,11 @@ import { defineConfig } from 'vitest/config';
  * `// @vitest-environment node` docblock 切到 node 环境（纯扫描无需 DOM）。
  */
 export default defineConfig({
+  root: PROJECT_ROOT,
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-      'server-only': fileURLToPath(new URL('./src/test/setup/server-only.ts', import.meta.url)),
+      '@': fileURLToPath(new URL('../../src', import.meta.url)),
+      'server-only': fileURLToPath(new URL('../../src/test/setup/server-only.ts', import.meta.url)),
     },
   },
   test: {

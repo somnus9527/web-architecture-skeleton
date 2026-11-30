@@ -14,6 +14,8 @@
   策略常量三处同步。
 - 门禁脚本（`check-*.mjs`、`build.sh`、`deploy.sh`）的源在 `tools/project/scripts/`，不要直接改
   `skeletons/*/scripts/`——下一次物化会覆盖回去。
+- 配置布局由 `scripts/check-config-layout.mjs`（`pnpm check:config`）守护：根目录白名单、必需配置位置、
+  所有工具调用点带 `--config`；新增配置先读该变体的 `config/README.md`。
 - 交付前跑完下面四条自检，并确认 `git status` 只剩预期改动。
 - 文档只写当前约束与可复现的事实；某台机器、某次排查的一次性事故不写进 README 或规则。
 
@@ -26,6 +28,8 @@
 - 改变体消费的规则层或门禁集合：改 `manifests/<变体>.json`，再物化。
 - 改 CI：`.github/workflows/skeleton.yml` 跑仓库自检，`.github/workflows/quality.yml` 跑四变体
   质量矩阵。
+- 调整根目录配置布局：先读 `docs/plans/2026-11-30-root-config-consolidation.md`，改完同步
+  `config/README.md`、`scripts/check-config-layout.mjs` 白名单与规则文档。
 - 记录一次性改造：`docs/plans/`；规则一致性与归因审计：`docs/audit/`。
 
 ## 自检

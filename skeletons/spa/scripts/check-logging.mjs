@@ -129,11 +129,11 @@ if (existsSync(packageJson)) {
   ) {
     // SPA 变体必须由 Vite 构建；生产 console 删除由 vite.config.ts 的 terser 配置保证。
   }
-  const viteConfig = join(process.cwd(), 'vite.config.ts');
+  const viteConfig = join(process.cwd(), 'config/build/vite.config.ts');
   if (!isSsr && existsSync(viteConfig)) {
     const source = readFileSync(viteConfig, 'utf8');
     if (!/drop_console\s*:\s*true/u.test(source)) {
-      fail('vite.config.ts: 生产构建必须设置 terserOptions.compress.drop_console=true');
+      fail('config/build/vite.config.ts: 生产构建必须设置 terserOptions.compress.drop_console=true');
     }
   }
   const nextConfig = join(process.cwd(), 'next.config.ts');

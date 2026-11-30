@@ -52,7 +52,7 @@ Provide handoff steps when delivering a project:
 2. Use `src/shared/tools/api-client.ts` for new template projects, or replace service internals with the existing request wrapper; keep service method names and TypeScript DTOs stable.
 3. Preserve the unified `{ data, code, codeMsg }` handling (canonical in [`./api-contracts.md`](./api-contracts.md)).
 4. Apply the confirmed auth contract. For token-based APIs, use the approved `authorization` scheme and keep only
-   local demo tokens in `.env.mock`; real credentials follow the credential storage clause in
+   local demo tokens in `config/env/.env.mock`; real credentials follow the credential storage clause in
    `./frontend-security.md`. For cookie/session APIs, implement the required credential mode, CSRF, Origin, and
    SameSite handling. Never commit production credentials.
 5. Re-run OpenAPI validation, frontend checks, and manual tests for loading, success, failure, empty, validation error, and illegal transition states.
@@ -63,7 +63,7 @@ New projects should provide:
 
 - `mock:serve` for Prism.
 - `mock:check` or `openapi:check` for OpenAPI validation.
-- `dev:mock` to run Prism together with the app dev server, using `.env.mock`.
-- `dev:dev`, `dev:test`, and `build:prod` for `.env.dev`, `.env.test`, and `.env.prod`.
+- `dev:mock` to run Prism together with the app dev server, using `config/env/.env.mock`.
+- `dev:dev`, `dev:test`, and `build:prod` for `config/env/.env.dev`, `config/env/.env.test`, and `config/env/.env.prod`.
 
-When a user asks to start the frontend project, use `dev:mock` by default if Prism/OpenAPI mock support exists and the script is available. After startup, if multiple `.env.*` files and matching dev scripts exist, report each environment's command to the caller, such as `mock -> pnpm dev:mock`, `dev -> pnpm dev:dev`, and `test -> pnpm dev:test`, and state which one is currently running.
+When a user asks to start the frontend project, use `dev:mock` by default if Prism/OpenAPI mock support exists and the script is available. After startup, if multiple `config/env/.env.*` files and matching dev scripts exist, report each environment's command to the caller, such as `mock -> pnpm dev:mock`, `dev -> pnpm dev:dev`, and `test -> pnpm dev:test`, and state which one is currently running.

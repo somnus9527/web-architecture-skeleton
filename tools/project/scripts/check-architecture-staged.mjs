@@ -96,4 +96,4 @@ if (tests.length === 0 || !existsSync(vitest)) {
   process.exit(0);
 }
 
-execFileSync(vitest, ['run', ...tests], { stdio: 'inherit' });
+execFileSync(vitest, ['run', '--config', 'config/test/vitest.config.ts', ...tests], { stdio: 'inherit' });

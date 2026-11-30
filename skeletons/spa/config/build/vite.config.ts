@@ -2,6 +2,9 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
+/** 配置文件位于 config/build/，显式声明项目根，避免 Vite 按 cwd 猜测。 */
+const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url));
+
 function normalizeBasePath(basePath?: string): string {
   const normalizedPath = basePath?.trim().replace(/^\/+|\/+$/gu, '');
 
@@ -77,13 +80,15 @@ function splitVendorChunk(id: string): string | undefined {
  * Vite SPA 构建配置，集中注册 React、发布版本插件和源码 alias。
  */
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+  const env = loadEnv(mode, fileURLToPath(new URL('../env', import.meta.url)), '');
   const mockApiTarget = env.MOCK_API_TARGET;
   const devServerPort = normalizeDevServerPort(env.DEV_SERVER_PORT);
   const base = normalizeBasePath(env.VITE_APP_BASE_PATH);
   const releaseId = env.VITE_DEPLOYMENT_VERSION?.trim() || 'development';
 
   return {
+    root: PROJECT_ROOT,
+    envDir: 'config/env',
     base,
     plugins: [react(), frontendVersionPlugin(releaseId, base)],
     // 生产包删除 console/debugger；性能事件走 Performance API，营销事件走 dataLayer，均不依赖 console。
@@ -103,7 +108,7 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        '@': fileURLToPath(new URL('../../src', import.meta.url)),
       },
     },
     server: {

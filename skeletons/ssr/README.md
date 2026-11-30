@@ -83,7 +83,8 @@ pnpm build:dist:prod
 pnpm start:prod
 ```
 
-`pnpm dev` 默认同时启动 Prism mock 和 Next.js。环境文件只提交 `.env.example` 与 `.env.mock`；`.env.dev`、`.env.test`、`.env.prod` 由本地或部署平台注入。
+`pnpm dev` 默认同时启动 Prism mock 和 Next.js。环境文件只提交 `config/env/.env.example` 与 `config/env/.env.mock`；`config/env/.env.dev`、`.env.test`、
+`.env.prod` 由本地或部署平台注入。
 
 `NODE_ENV=development` 不要求 `NEXT_DEPLOYMENT_ID`，也不启动浏览器版本轮询。`next build` 属于
 production 构建，构建脚本会优先使用 CI 注入的 `NEXT_DEPLOYMENT_ID`，未注入时自动生成一次

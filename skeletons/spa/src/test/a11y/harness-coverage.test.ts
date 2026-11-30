@@ -62,6 +62,6 @@ describe('a11y harness coverage', () => {
       readFileSync(join(process.cwd(), 'src', file), 'utf8').includes('test/a11y'),
     );
 
-    expect(offenders, '夹具只允许被 a11y.html 引用，不得进入应用源码').toEqual([]);
+    expect(offenders, '夹具只允许被 e2e/a11y/fixture.html 引用，不得进入应用源码').toEqual([]);
   });
 });

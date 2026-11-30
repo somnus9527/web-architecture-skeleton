@@ -28,7 +28,7 @@ describe('SPA deployment contract', () => {
   });
 
   it('emits release metadata and preserves SPA history fallback', async () => {
-    const viteConfig = await readProjectFile('vite.config.ts');
+    const viteConfig = await readProjectFile('config/build/vite.config.ts');
     const nginxConfig = await readProjectFile('docs/deployment/nginx.example.conf');
 
     expect(viteConfig).toContain("fileName: 'version.json'");

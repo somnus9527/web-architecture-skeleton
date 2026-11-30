@@ -17,11 +17,11 @@ const ROOT_DIRECTORY = resolve(readRootArgument() ?? process.cwd());
 const PLACEHOLDER_PROJECT_ID = 'spa-app';
 const PLACEHOLDER_APP_NAME = `${PLACEHOLDER_PROJECT_ID}-web`;
 const RUNTIME_IDENTITY_FILES = [
-  '.env.example',
-  '.env.mock',
-  '.env.dev.example',
-  '.env.test.example',
-  '.env.prod.example',
+  'config/env/.env.example',
+  'config/env/.env.mock',
+  'config/env/.env.dev.example',
+  'config/env/.env.test.example',
+  'config/env/.env.prod.example',
   '.github/workflows/check.yml',
   'index.html',
   'mocks/openapi.yaml',
@@ -168,8 +168,8 @@ function formatLocalDate(date) {
  */
 function assertPristineSkeleton() {
   const packageJson = JSON.parse(readFileSync(join(ROOT_DIRECTORY, 'package.json'), 'utf8'));
-  const exampleEnv = readFileSync(join(ROOT_DIRECTORY, '.env.example'), 'utf8');
-  const mockEnv = readFileSync(join(ROOT_DIRECTORY, '.env.mock'), 'utf8');
+  const exampleEnv = readFileSync(join(ROOT_DIRECTORY, 'config/env/.env.example'), 'utf8');
+  const mockEnv = readFileSync(join(ROOT_DIRECTORY, 'config/env/.env.mock'), 'utf8');
   if (
     packageJson.name !== PLACEHOLDER_APP_NAME ||
     !exampleEnv.includes('VITE_APP_TITLE=SPA Application') ||

@@ -25,7 +25,7 @@ router
 
 - `VITE_APP_BASE_PATH` 同时约束 Vite assets、React Router basename 和发布服务路径
 - `VITE_API_BASE_URL` 是浏览器请求入口
-- `.env.mock/.dev/.test/.prod` 表示业务环境，不是 Node `NODE_ENV`
+- `config/env/.env.mock/.dev/.test/.prod` 表示业务环境，不是 Node `NODE_ENV`
 - 浏览器变量只使用 `VITE_*`
 
 ## 发布
@@ -39,5 +39,5 @@ router
 
 - 不套用 Next.js、RSC、Server Action 或 BFF 规则
 - 不在页面和组件中散落 `fetch`
-- 不把 token、密码、真实域名或 `.env.prod` 提交到仓库
+- 不把 token、密码、真实域名或 `config/env/.env.prod` 提交到仓库
 - 不让 Nginx 缓存入口 HTML 与版本文件

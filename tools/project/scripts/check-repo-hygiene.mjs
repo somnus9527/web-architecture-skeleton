@@ -13,7 +13,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import process from 'node:process';
 
-const CONFIG_PATH = '.repo-hygiene.json';
+const CONFIG_PATH = 'config/policy/repo-hygiene.json';
 const DEFAULT_CONFIG = {
   maxFileBytes: 2 * 1024 * 1024,
   maxAssetBytes: 300 * 1024,

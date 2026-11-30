@@ -51,3 +51,18 @@
 
 已完成：规则抽取为单源、技能上提、RN 骨架建立、`docs/rules/backend` 与 `next-backend` 移除、
 物化索引恢复必读分组。
+
+## 2026-11-30 根目录配置收口
+
+四个变体的项目配置已下沉到 `config/`，根目录只保留工具硬编码/生态约定的入口：
+
+| 变体       | 根级文件 | 下沉内容                                                                                  |
+| ---------- | -------- | ----------------------------------------------------------------------------------------- |
+| `spa`      | 13       | env 模板、策略 JSON、`vite/vitest/playwright`、`tsconfig.app/node`、commitlint、a11y 夹具 |
+| `ssr`      | 14       | 同上（无 Vite），另有 `tsconfig.build.json`、`ecosystem.config.cjs`                       |
+| `rn`       | 14       | `env/` → `config/env/`、Jest、策略 JSON                                                   |
+| `monorepo` | 10       | `commitlint`、`tsconfig.base`、策略 JSON                                                  |
+
+ESLint 与 Prettier 按最终决策留在根目录；根 `tsconfig.json`（SPA）只保留 `references` 入口。
+布局由 `scripts/check-config-layout.mjs` 守护，规则见 `docs/plans/2026-11-30-root-config-consolidation.md`。
+2026-11-30 之前初始化的派生项目可继续按旧布局运行，但规则文档已按新布局描述；需要对齐时优先重新初始化。

@@ -5,12 +5,12 @@
 ```jsonc
 {
   "dev": "pnpm dev:mock",
-  "dev:mock": "concurrently -k \"pnpm mock:serve\" \"node scripts/run-next-with-env.mjs .env.mock dev -H 127.0.0.1\"",
-  "dev:dev": "node scripts/run-next-with-env.mjs .env.dev dev -H 127.0.0.1",
-  "dev:test": "node scripts/run-next-with-env.mjs .env.test dev -H 127.0.0.1",
-  "build:dev": "node scripts/run-next-with-env.mjs .env.dev build --webpack && node scripts/copy-standalone-assets.mjs",
-  "build:test": "node scripts/run-next-with-env.mjs .env.test build --webpack && node scripts/copy-standalone-assets.mjs",
-  "build:prod": "node scripts/run-next-with-env.mjs .env.prod build --webpack && node scripts/copy-standalone-assets.mjs",
+  "dev:mock": "concurrently -k \"pnpm mock:serve\" \"node scripts/run-next-with-env.mjs config/env/.env.mock dev -H 127.0.0.1\"",
+  "dev:dev": "node scripts/run-next-with-env.mjs config/env/.env.dev dev -H 127.0.0.1",
+  "dev:test": "node scripts/run-next-with-env.mjs config/env/.env.test dev -H 127.0.0.1",
+  "build:dev": "node scripts/run-next-with-env.mjs config/env/.env.dev build --webpack && node scripts/copy-standalone-assets.mjs",
+  "build:test": "node scripts/run-next-with-env.mjs config/env/.env.test build --webpack && node scripts/copy-standalone-assets.mjs",
+  "build:prod": "node scripts/run-next-with-env.mjs config/env/.env.prod build --webpack && node scripts/copy-standalone-assets.mjs",
   "build:dist": "pnpm build:dist:prod",
   "build:dist:dev": "pnpm build:dev && node scripts/package-pm2-dist.mjs",
   "build:dist:test": "pnpm build:test && node scripts/package-pm2-dist.mjs",
@@ -40,7 +40,8 @@
   - 由 `scripts/copy-standalone-assets.mjs` 跨平台拷贝(禁 `cp -r`,Windows 不友好)。
 - 启动:`node .next/standalone/server.js`(不再用 `next start`)。
 - PM2 发布可由 `scripts/package-pm2-dist.mjs` 生成独立 `dist/` 包:复制 standalone 内容、
-  `.next/static`、`public`、`ecosystem.config.cjs` 与根目录 `deploy.sh`;`.env.*` 不进入发布包,
+  `.next/static`、`public`、`config/deploy/ecosystem.config.cjs`（打包后落到 dist 根）与根目录 `deploy.sh`；
+  `config/env/.env.*` 不进入发布包,
   构建和运行环境变量均由云效、PM2 或平台注入。
 - 流水线负责把发布包解压到目标目录，再执行 `bash deploy.sh`。部署脚本统一完成日志目录创建、
   PM2 `startOrReload` 和健康探测；探测成功后执行 `pm2 save`。
@@ -69,9 +70,9 @@ for (const [from, to] of pairs) {
 项目存在 Server Action(`src/bff/actions/` 内有 `'use server'`)时:
 
 - **必须设 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`**:base64 编码的 AES key(16 / 24 / 32 字节)。
-- **build-time 注入,且所有实例、所有构建用同一把 key**(进 `.env.example` 并由各环境注入)。
+- **build-time 注入,且所有实例、所有构建用同一把 key**(进 `config/env/.env.example` 并由各环境注入)。
 - 多实例下不固定 key 即会复现该错误;固定后即解。
-- key 视为 secret:不提交真实值,只在 `.env.example` 留 key 名 + 说明。
+- key 视为 secret:不提交真实值,只在 `config/env/.env.example` 留 key 名 + 说明。
 
 ### 5.3 发版版本与自动整页刷新
 
@@ -82,7 +83,7 @@ for (const [from, to] of pairs) {
 - 单机构建后分发同一份产物时可由构建脚本自动生成；多节点独立构建、滚动发布或灰度发布时，由
   CI/CD、发布平台或统一事实源提供。
 - 构建脚本优先使用 CI/CD 已注入的 `NEXT_DEPLOYMENT_ID`；未注入时自动生成一次。该变量不进入
-  `.env.mock`、`.env.dev`、`.env.test` 或 `.env.prod`。
+  `config/env/.env.mock`、`config/env/.env.dev`、`config/env/.env.test` 或 `config/env/.env.prod`。
 - Next 项目将该值用于 `deploymentId`；环境变量只是可选传递方式，不强制使用
   `DEPLOYMENT_VERSION` 等自定义变量名。
 - Next `deploymentId`、客户端当前版本和同源版本端点必须使用同一 release id。

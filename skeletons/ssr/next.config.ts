@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
     removeConsole: isProductionApp ? { exclude: ['error', 'warn'] } : false,
   },
   typescript: {
-    tsconfigPath: process.env.NODE_ENV === 'production' ? 'tsconfig.build.json' : 'tsconfig.json',
+    tsconfigPath: process.env.NODE_ENV === 'production' ? 'config/typescript/tsconfig.build.json' : 'tsconfig.json',
   },
   images: {
     // 骨架默认允许宽泛 hostname 以便复制后可运行；正式应用必须替换为显式白名单。

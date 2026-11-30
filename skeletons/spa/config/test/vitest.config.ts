@@ -1,13 +1,17 @@
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+/** 配置文件位于 config/test/，显式声明项目根，保证 setupFiles 与覆盖率路径稳定。 */
+const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url));
+
 /**
  * Vitest 测试配置，使用 jsdom 支撑 React 组件测试。
  */
 export default defineConfig({
+  root: PROJECT_ROOT,
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@': fileURLToPath(new URL('../../src', import.meta.url)),
     },
   },
   test: {

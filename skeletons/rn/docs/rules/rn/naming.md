@@ -41,7 +41,7 @@ api-client.test.ts
 
 ## 目录命名
 
-- 顶层目录：`app/`、`src/`、`docs/`、`mock/`、`assets/`、`scripts/`、`env/`、`.maestro/`（如启用）。
+- 顶层目录：`app/`、`src/`、`docs/`、`mock/`、`assets/`、`scripts/`、`config/`、`.maestro/`（如启用）。
 - `src/` 一级目录：`api/`、`components/`、`domain/`、`storage/`、`theme/`、`test/`。
 - `src/components/` 二级目录：feature 名 kebab-case，如 `auth/`、`home/`、`settings/`、`notifications/`。
 - `src/api/` 二级目录：`endpoints/`、`config.ts`、`client.ts`、`errors.ts` 等扁平。

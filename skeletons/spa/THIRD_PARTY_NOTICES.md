@@ -4,7 +4,7 @@
 发布构建会把同一份文件复制到产物目录，随站点一起分发。
 
 - 生成命令：`pnpm licenses:notice`
-- 策略文件：`.license-policy.json`
+- 策略文件：`config/policy/license-policy.json`
 
 ## (MPL-2.0 OR Apache-2.0)（1）
 

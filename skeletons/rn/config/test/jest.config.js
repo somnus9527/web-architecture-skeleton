@@ -4,6 +4,8 @@
  * moduleNameMapper 与 tsconfig.json 的七组 path alias 一一对应，避免测试里再用 `@/` 兜底风格。
  */
 module.exports = {
+  // 配置位于 config/test/，rootDir 显式回指项目根，<rootDir> 与覆盖率路径才与迁移前一致。
+  rootDir: '../..',
   preset: 'jest-expo',
   testMatch: ['<rootDir>/src/test/**/*.test.ts?(x)'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],

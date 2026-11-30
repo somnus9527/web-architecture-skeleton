@@ -1,16 +1,9 @@
 {
   "variant": "monorepo",
   "kind": "workspace",
-  "ruleLayers": [
-    "shared"
-  ],
-  "ruleInclude": [
-    "frontend/monorepo-workspace.md",
-    "frontend/quality-tooling.md"
-  ],
-  "projectScripts": [
-    "check-repo-hygiene.mjs"
-  ],
+  "ruleLayers": ["shared"],
+  "ruleInclude": ["frontend/monorepo-workspace.md", "frontend/quality-tooling.md"],
+  "projectScripts": ["check-repo-hygiene.mjs", "check-config-layout.mjs"],
   "sharedAssets": {
     "hooks": false,
     "architectureTests": false,
@@ -19,9 +12,7 @@
     "ui": false,
     "theme": false
   },
-  "mustRead": [
-    "frontend/monorepo-workspace.md"
-  ],
+  "mustRead": ["frontend/monorepo-workspace.md"],
   "substitutions": {
     "mockDir": "mocks"
   }

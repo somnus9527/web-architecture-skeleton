@@ -116,7 +116,8 @@ packages/<package-name>/src/
 
 ## TypeScript And Build
 
-- 根目录提供统一 `tsconfig.base.json` 或等价配置，app/package 通过 `extends` 继承。
+- 根目录提供统一 `config/typescript/tsconfig.base.json`，app/package 通过 `extends` 继承；
+  共享 ESLint 配置仍由根 `eslint.config.mjs` 导出，应用内配置通过相对路径 import。
 - 跨包 path alias、package `exports`、TypeScript、lint、test、build 工具必须一致；不能只让编辑器能解析而构建失败。
 - 包内源码默认输出到 `dist` 或由目标构建器直接消费；发布型共享包应声明 `main`、`module`、`types` 和 `exports`。
 - 若使用 TypeScript project references、Nx、changesets 或独立发布流程，需要在 handoff 中说明原因、命令和缓存/发布边界；不要默认引入重型编排工具。

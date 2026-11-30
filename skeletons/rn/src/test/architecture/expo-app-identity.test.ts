@@ -49,7 +49,7 @@ const easConfig = JSON.parse(readFileSync(join(process.cwd(), 'eas.json'), 'utf8
  * @returns 取值；未声明时返回 undefined。
  */
 function readEnvValue(profile: string, key: string): string | undefined {
-  const source = readFileSync(join(process.cwd(), `env/.env.${profile}.example`), 'utf8');
+  const source = readFileSync(join(process.cwd(), `config/env/.env.${profile}.example`), 'utf8');
   const line = source
     .split('\n')
     .map((entry) => entry.trim())

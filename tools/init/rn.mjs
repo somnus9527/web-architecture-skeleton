@@ -222,9 +222,9 @@ function updateAppConfig(values, dryRun, changedFiles) {
 function updateApplicationId(values, dryRun, changedFiles) {
   const files = [
     'eas.json',
-    ...readdirSync(join(ROOT_DIRECTORY, 'env'))
+    ...readdirSync(join(ROOT_DIRECTORY, 'config/env'))
       .filter((name) => name.endsWith('.example'))
-      .map((name) => `env/${name}`),
+      .map((name) => `config/env/${name}`),
   ];
 
   for (const relativePath of files) {

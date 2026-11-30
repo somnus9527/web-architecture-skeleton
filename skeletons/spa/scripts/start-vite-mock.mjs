@@ -74,10 +74,14 @@ function canConnect(targetHost, targetPort) {
  * 启动 mock 模式 Vite dev server。
  */
 function startViteMock() {
-  const child = spawn('pnpm', ['exec', 'vite', '--host', '127.0.0.1', '--mode', 'mock'], {
-    stdio: 'inherit',
-    shell: false,
-  });
+  const child = spawn(
+    'pnpm',
+    ['exec', 'vite', '--config', 'config/build/vite.config.ts', '--host', '127.0.0.1', '--mode', 'mock'],
+    {
+      stdio: 'inherit',
+      shell: false,
+    },
+  );
 
   child.on('exit', (code) => {
     process.exit(code ?? 0);

@@ -30,14 +30,14 @@ describe('logging boundary', () => {
       return;
     }
 
-    const viteConfig = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
+    const viteConfig = readFileSync(join(ROOT, 'config/build/vite.config.ts'), 'utf8');
     expect(viteConfig).toContain('drop_console: true');
   });
 
   it('merges PM2 stdout/stderr into one JSONL file', () => {
     if (!isSsr) return;
 
-    const config = readFileSync(join(ROOT, 'ecosystem.config.cjs'), 'utf8');
+    const config = readFileSync(join(ROOT, 'config/deploy/ecosystem.config.cjs'), 'utf8');
     expect(config).toContain('merge_logs: true');
     expect(config).toContain("log_type: 'json'");
     const outFile = config.match(/out_file:\s*`([^`]+)`/u)?.[1];

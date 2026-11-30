@@ -10,10 +10,10 @@
 
 项目使用双轨配置：
 
-| 配置位置                                                                   | 谁读           | 何时生效                                  |
-| -------------------------------------------------------------------------- | -------------- | ----------------------------------------- |
-| `env/.env.<environment>` + `scripts/dev-env.mjs` / `scripts/build-env.mjs` | 本机 node 进程 | **本地** `pnpm dev:xxx`、`pnpm build:xxx` |
-| `eas.json:build.<profile>.env`                                             | EAS 云构建机器 | **云端** `eas build --profile <profile>`  |
+| 配置位置                                                                          | 谁读           | 何时生效                                  |
+| --------------------------------------------------------------------------------- | -------------- | ----------------------------------------- |
+| `config/env/.env.<environment>` + `scripts/dev-env.mjs` / `scripts/build-env.mjs` | 本机 node 进程 | **本地** `pnpm dev:xxx`、`pnpm build:xxx` |
+| `eas.json:build.<profile>.env`                                                    | EAS 云构建机器 | **云端** `eas build --profile <profile>`  |
 
 两者必须**值保持一致**（同一环境的 `EXPO_PUBLIC_*` 字段值相同），通过架构测试自动校验。
 
@@ -41,7 +41,7 @@ EXPO_PUBLIC_ANALYTICS_ENABLED   # 1 / true / yes / on 为 true，其他为 false
 ### Env file 列表
 
 ```
-env/
+config/env/
   .env.development     # 本地开发
   .env.staging         # staging
   .env.test            # 测试环境
@@ -57,7 +57,7 @@ env/
 - `scripts/build-env.mjs`：本地 `expo export`（生成静态 bundle）。
 - `scripts/env-utils.mjs`：env 读取、`__LAN_IP__` 替换、可注入到 Expo CLI 的 env 过滤。
 
-两个入口都通过 `node --env-file=env/.env.<environment>` 注入变量，并设置 `EXPO_NO_DOTENV=1` 阻止 Expo CLI 自己再加载 dotenv。
+两个入口都通过 `node --env-file=config/env/.env.<environment>` 注入变量，并设置 `EXPO_NO_DOTENV=1` 阻止 Expo CLI 自己再加载 dotenv。
 
 ### package.json scripts
 
@@ -65,10 +65,10 @@ env/
 {
   "scripts": {
     "dev": "pnpm run dev:development",
-    "dev:development": "node --env-file=env/.env.development scripts/dev-env.mjs",
-    "dev:mock": "node --env-file=env/.env.mock scripts/dev-env.mjs --lan",
-    "dev:staging": "node --env-file=env/.env.staging scripts/dev-env.mjs",
-    "build:production": "node --env-file=env/.env.production scripts/build-env.mjs",
+    "dev:development": "node --env-file=config/env/.env.development scripts/dev-env.mjs",
+    "dev:mock": "node --env-file=config/env/.env.mock scripts/dev-env.mjs --lan",
+    "dev:staging": "node --env-file=config/env/.env.staging scripts/dev-env.mjs",
+    "build:production": "node --env-file=config/env/.env.production scripts/build-env.mjs",
     ...
   }
 }
@@ -102,7 +102,7 @@ env/
 
 `src/test/architecture/eas-release-config.test.ts` 守护：
 
-- 同一环境的 `env/.env.<env>` 与 `eas.json:build.<env>.env` 中 `EXPO_PUBLIC_*` 字段一致。
+- 同一环境的 `config/env/.env.<env>` 与 `eas.json:build.<env>.env` 中 `EXPO_PUBLIC_*` 字段一致。
 - `production` profile 的 `EXPO_PUBLIC_API_BASE_URL` 必须指向 production host。
 - `mock` API base URL 不出现在 staging / production。
 

@@ -1,6 +1,6 @@
 # Environments And Build(环境与构建)
 
-> Scope:SPA(Vite)与 SSR(Next App Router)通用基线。定义环境模型、`.env.*` 文件集、
+> Scope:SPA(Vite)与 SSR(Next App Router)通用基线。定义环境模型、`config/env/.env.*` 文件集、
 > pnpm 脚本矩阵、构建期 vs 运行期边界、服务端产物与启动。配置的「读取与校验」边界由各变体的
 > config 层负责，本文只定义环境模型与脚本契约。
 >
@@ -12,18 +12,20 @@
 - 四个标准环境:`mock` / `dev` / `test` / `prod`。
 - 统一用显式 `APP_ENV ∈ {mock,dev,test,prod}` 选择环境,**与框架 `NODE_ENV` 解耦**
   (`NODE_ENV` 只表达 development/production,不用它区分 dev/test/prod 业务环境)。
-- 每个 `.env.<env>` 必须自带 `APP_ENV=<env>`;**不要**在 `.env.*` 写 `NODE_ENV`(由框架管理)。
+- 每个 `config/env/.env.<env>` 必须自带 `APP_ENV=<env>`;**不要**在 `.env.*` 写 `NODE_ENV`(由框架管理)。
 - 语义:`mock`=Prism/OpenAPI;`dev`/`test`=各自后端;`prod`=生产。
 
 ## 2. `.env.*` 文件集(必须生成,硬基线)
 
 脚手架 / 初始化**必须**产出:
 
-- `.env.example`:**全量 key + 占位/说明**,提交进仓库,作为配置契约清单。
-- `.env.mock`:本地 mock(可提交,只放本地 demo 值;**禁真实凭证 / 生产 token**)。
-- `.env.dev` / `.env.test` / `.env.prod`:各环境差异值;**不提交**。
-- `.gitignore` 必含:`.env`、`.env.local`、`.env.*.local`,以及含凭证的 `.env.dev/.env.test/.env.prod`
-  (`.env.example`、`.env.mock` 除外)。
+- `config/env/.env.example`:**全量 key + 占位/说明**,提交进仓库,作为配置契约清单。
+- `config/env/.env.mock`:本地 mock(可提交,只放本地 demo 值;**禁真实凭证 / 生产 token**)。
+- `config/env/.env.dev` / `.env.test` / `.env.prod`:各环境差异值;**不提交**。
+- `.gitignore` 必含(按任意层级匹配):`.env`、`.env.local`、`.env.*.local`,以及含凭证的
+  `.env.dev/.env.test/.env.prod`(`config/env/.env.example`、`config/env/.env.mock` 除外)。
+- 配置目录固定为 `config/env/`;脚本必须显式 `--env-file=config/env/.env.<env>`,Vite 侧 `envDir`
+  指向 `config/env`,不得依赖工具从 cwd 猜测。
 
 > 红线:业务代码禁止散落 `process.env.X` / `import.meta.env.X`;统一经 config accessor 读取
 > (SPA:`src/shared/config`;SSR:`src/shared/config` + `src/bff/shared/config`)。
@@ -34,7 +36,7 @@
 
 ## 4. 启动必须加载并校验 env(fail-fast)
 
-- 禁止缺少明确配置来源就直接启动:dev / build 经 `.env.<env>` 加载;生产 start 仅使用 PM2、部署平台或 secret manager 注入的进程环境,不依赖未随产物发布的 `.env.prod`。
+- 禁止缺少明确配置来源就直接启动:dev / build 经 `config/env/.env.<env>` 加载;生产 start 仅使用 PM2、部署平台或 secret manager 注入的进程环境,不依赖未随产物发布的 `config/env/.env.prod`。
 - 服务端启动做 runtime validation(Zod / envalid 等),缺关键 key **启动即失败**,不在请求中途才发现;
   SSR 的配置读取与校验细则见变体补段。客户端 public config 单独 schema。
 
@@ -44,7 +46,7 @@
 
 ## 6. 验证(✅ 可机械门禁 / ⚠️ 人审)
 
-- ✅ `.env.example` 存在,key 与脚本矩阵自洽;`.env` 及凭证类 `.env.*` 已进 `.gitignore`。
+- ✅ `config/env/.env.example` 存在,key 与脚本矩阵自洽;`.env` 及凭证类 `.env.*` 已进 `.gitignore`。
 - ✅ 脚本矩阵存在,且 `dev:<env>` / `build:<env>` 经统一入口加载对应 `.env.<env>`（`run-vite-with-env` / `run-next-with-env` 或等价脚本）。
 - ✅ 启用自动刷新时：标准构建入口可生成或取得合法 `releaseId`，同一产物内版本一致，版本端点为
   `no-store`，客户端有二次确认和同版本防循环。
@@ -53,46 +55,47 @@
 ## 7. Handoff 必含
 
 - 各环境启动 / 构建命令(`mock → pnpm dev:mock`、`test → pnpm build:test` 等),及当前运行的是哪个。
-- `.env.*` key 清单、敏感级别、build-time vs runtime 注入方式。
+- `config/env/.env.*` key 清单、敏感级别、build-time vs runtime 注入方式。
 - 发版刷新：release id 的生成或注入方式、构建日志定位方式、多实例一致性边界、版本端点、缓存头、
   检测周期、二次确认、发布后公网验证与回滚边界。
 
 ## 本地 env 生命周期
 
-`.gitignore` 使用 `.env*` 通配加显式白名单：`!.env.example`、`!.env.mock`、`!.env.*.example`。
-真实取值永不入库；新克隆通过 `pnpm env:init <env>` 从对应模板生成。
+`.gitignore` 的 `.env` / `.env.*` 规则按任意层级匹配，足以覆盖 `config/env/`；白名单为
+`!.env.example`、`!.env.mock`、`!.env.*.example`。真实取值永不入库；新克隆通过
+`pnpm env:init <env>` 在 `config/env/` 下生成对应文件。
 
 已被跟踪的 env 文件，`gitignore` 不再生效，必须显式移除：
 
 ```bash
-git rm --cached .env.dev .env.prod .env.test
+git rm --cached config/env/.env.dev config/env/.env.prod config/env/.env.test
 ```
 
 删除跟踪不等于删除历史：文件曾被推送就必须按密钥处理，先轮换再评估是否清理历史。
 
 ## Environments And Build（SPA 变体）
 
-### 3.1 SPA（Vite，`--mode` 原生加载 `.env.<env>`）
+### 3.1 SPA（Vite，`--mode` 从 `config/env/` 加载 `.env.<env>`）
 
 ```jsonc
 {
   "dev": "pnpm dev:mock",
-  "dev:mock": "concurrently -k -n mock,vite -c magenta,green \"pnpm mock:dev\" \"node --env-file=.env.mock scripts/start-vite-mock.mjs\"",
-  "dev:dev": "vite --host 127.0.0.1 --mode dev",
-  "dev:test": "vite --host 127.0.0.1 --mode test",
-  "mock:dev": "node --env-file=.env.mock scripts/start-prism-mock.mjs",
-  "build:dev": "pnpm typecheck && node scripts/run-vite-with-env.mjs .env.dev build --mode dev",
-  "build:test": "pnpm typecheck && node scripts/run-vite-with-env.mjs .env.test build --mode test",
-  "build:prod": "pnpm typecheck && node scripts/run-vite-with-env.mjs .env.prod build --mode prod",
-  "preview": "vite preview",
+  "dev:mock": "concurrently -k -n mock,vite -c magenta,green \"pnpm mock:dev\" \"node --env-file=config/env/.env.mock scripts/start-vite-mock.mjs\"",
+  "dev:dev": "vite --config config/build/vite.config.ts --host 127.0.0.1 --mode dev",
+  "dev:test": "vite --config config/build/vite.config.ts --host 127.0.0.1 --mode test",
+  "mock:dev": "node --env-file=config/env/.env.mock scripts/start-prism-mock.mjs",
+  "build:dev": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.dev build --mode dev",
+  "build:test": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.test build --mode test",
+  "build:prod": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.prod build --mode prod",
+  "preview": "vite preview --config config/build/vite.config.ts",
 }
 ```
 
 - SPA 的 `VITE_*` 在 build 时烤进产物 → **每环境一份构建产物**（`build:test` / `build:prod`），
   不存在“一份产物多环境”。
-- `build:<env>` 必须经 `scripts/run-vite-with-env.mjs` 加载 `.env.<env>` 并生成一次 release ID；直接
+- `build:<env>` 必须经 `scripts/run-vite-with-env.mjs` 加载 `config/env/.env.<env>` 并生成一次 release ID；直接
   调 `vite build` 会绕过 release ID 和 base path 注入。
-- **不引入运行时 `config.json` 注入**：公共配置一律走构建期 `.env.<env>`，按环境分别构建。
+- **不引入运行时 `config.json` 注入**：公共配置一律走构建期 `config/env/.env.<env>`，按环境分别构建。
 
 ## Base Path
 

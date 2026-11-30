@@ -23,14 +23,14 @@ scripts/
 
 工具链配置只在 workspace 根维护，应用内不保留副本：
 
-| 配置                                     | 位置 | 应用侧                                |
-| ---------------------------------------- | ---- | ------------------------------------- |
-| `tsconfig.base.json`                     | 根   | `extends: '../../tsconfig.base.json'` |
-| `.prettierrc.json` / `.prettierignore`   | 根   | 不保留，Prettier 自动向上查找         |
-| `.editorconfig`                          | 根   | 不保留                                |
-| `commitlint.config.cjs` / `.husky/`      | 根   | 不保留                                |
-| `eslint.config.mjs`                      | 根   | 应用 `import` 后只追加自己的插件规则  |
-| `pnpm-lock.yaml` / `pnpm-workspace.yaml` | 根   | 应用不保留                            |
+| 配置                                            | 位置 | 应用侧                                                  |
+| ----------------------------------------------- | ---- | ------------------------------------------------------- |
+| `config/typescript/tsconfig.base.json`          | 根   | `extends: '../../config/typescript/tsconfig.base.json'` |
+| `.prettierrc.json` / `.prettierignore`          | 根   | 不保留，Prettier 自动向上查找                           |
+| `.editorconfig`                                 | 根   | 不保留                                                  |
+| `config/lint/commitlint.config.cjs` / `.husky/` | 根   | 不保留                                                  |
+| `eslint.config.mjs`                             | 根   | 应用 `import` 后只追加自己的插件规则                    |
+| `pnpm-lock.yaml` / `pnpm-workspace.yaml`        | 根   | 应用不保留                                              |
 
 `check:workspace` 会校验应用里没有根级配置副本、`tsconfig.json` 指向根基线、且 ESLint 配置确实
 `import` 了根 `eslint.config.mjs`。

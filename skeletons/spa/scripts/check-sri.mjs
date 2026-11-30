@@ -10,7 +10,7 @@
  * 用法：
  *   node scripts/check-sri.mjs --html dist
  *   node scripts/check-sri.mjs --source src
- *   node scripts/check-sri.mjs --html dist --source src --allowlist .sri-allowlist.json
+ *   node scripts/check-sri.mjs --html dist --source src --allowlist config/policy/sri-allowlist.json
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ import process from 'node:process';
 const EXTERNAL_URL_PATTERN = /^(?:https?:)?\/\//iu;
 const TAG_PATTERN = /<(?:script|Script|link)\b[^>]*>/gu;
 const ATTRIBUTE_PATTERN = /([A-Za-z_][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/gu;
-const DEFAULT_ALLOWLIST = '.sri-allowlist.json';
+const DEFAULT_ALLOWLIST = 'config/policy/sri-allowlist.json';
 
 /**
  * 读取命令行参数。

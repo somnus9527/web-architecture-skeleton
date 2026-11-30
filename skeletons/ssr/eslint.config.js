@@ -60,7 +60,7 @@ export default tseslint.config(
   },
   {
     // 维护脚本与根配置（.mjs/.cjs）：Node 环境，允许 console。
-    files: ['scripts/**/*.{mjs,cjs,js}', '*.config.{mjs,cjs,js}'],
+    files: ['scripts/**/*.{mjs,cjs,js}', '*.config.{mjs,cjs,js}', 'config/**/*.{mjs,cjs,js}'],
     languageOptions: {
       globals: {
         ...globals.node,

@@ -25,7 +25,7 @@ const GENERATED_PATTERN = /@generated/u;
 const SAFE_SINK_PATTERN = /(?:^|\/)src\/shared\/security\/(?:safe-html|json-ld)\.tsx$/u;
 const PUBLIC_ENV_SECRET_PATTERN =
   /^(?:VITE|NEXT_PUBLIC)_[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE|CREDENTIAL|ACCESS[_-]?KEY|API[_-]?KEY)[A-Z0-9_]*$/u;
-const ALLOWLIST_PATH = '.security-allowlist.json';
+const ALLOWLIST_PATH = 'config/policy/security-allowlist.json';
 
 const SENSITIVE_VALUE_PATTERN =
   /(?:\b[A-Za-z_$][\w$]*Token\b|\btoken\b|\baccess[_-]?token\b|\brefresh[_-]?token\b|\bauthority[_-]?token\b|\bid[_-]?token\b|\bsession[_-]?id\b|\bjwt\b|\bcredential\b|\bpassword\b)/iu;

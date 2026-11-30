@@ -39,7 +39,7 @@ OpenAPI/Prism 和 Vitest。
 ## 约束
 
 - `spa-app` 仅为占位值
-- `.env.prod` 和密钥不进入发布包
+- `config/env/.env.prod` 和密钥不进入发布包
 - `version.json` 和 `index.html` 不得缓存
 - hash assets 应长期缓存
 - 业务页面不得绕过统一 API client

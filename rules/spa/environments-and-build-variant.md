@@ -1,26 +1,26 @@
 ## Environments And Build（SPA 变体）
 
-### 3.1 SPA（Vite，`--mode` 原生加载 `.env.<env>`）
+### 3.1 SPA（Vite，`--mode` 从 `config/env/` 加载 `.env.<env>`）
 
 ```jsonc
 {
   "dev": "pnpm dev:mock",
-  "dev:mock": "concurrently -k -n mock,vite -c magenta,green \"pnpm mock:dev\" \"node --env-file=.env.mock scripts/start-vite-mock.mjs\"",
-  "dev:dev": "vite --host 127.0.0.1 --mode dev",
-  "dev:test": "vite --host 127.0.0.1 --mode test",
-  "mock:dev": "node --env-file=.env.mock scripts/start-prism-mock.mjs",
-  "build:dev": "pnpm typecheck && node scripts/run-vite-with-env.mjs .env.dev build --mode dev",
-  "build:test": "pnpm typecheck && node scripts/run-vite-with-env.mjs .env.test build --mode test",
-  "build:prod": "pnpm typecheck && node scripts/run-vite-with-env.mjs .env.prod build --mode prod",
-  "preview": "vite preview",
+  "dev:mock": "concurrently -k -n mock,vite -c magenta,green \"pnpm mock:dev\" \"node --env-file=config/env/.env.mock scripts/start-vite-mock.mjs\"",
+  "dev:dev": "vite --config config/build/vite.config.ts --host 127.0.0.1 --mode dev",
+  "dev:test": "vite --config config/build/vite.config.ts --host 127.0.0.1 --mode test",
+  "mock:dev": "node --env-file=config/env/.env.mock scripts/start-prism-mock.mjs",
+  "build:dev": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.dev build --mode dev",
+  "build:test": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.test build --mode test",
+  "build:prod": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.prod build --mode prod",
+  "preview": "vite preview --config config/build/vite.config.ts",
 }
 ```
 
 - SPA 的 `VITE_*` 在 build 时烤进产物 → **每环境一份构建产物**（`build:test` / `build:prod`），
   不存在“一份产物多环境”。
-- `build:<env>` 必须经 `scripts/run-vite-with-env.mjs` 加载 `.env.<env>` 并生成一次 release ID；直接
+- `build:<env>` 必须经 `scripts/run-vite-with-env.mjs` 加载 `config/env/.env.<env>` 并生成一次 release ID；直接
   调 `vite build` 会绕过 release ID 和 base path 注入。
-- **不引入运行时 `config.json` 注入**：公共配置一律走构建期 `.env.<env>`，按环境分别构建。
+- **不引入运行时 `config.json` 注入**：公共配置一律走构建期 `config/env/.env.<env>`，按环境分别构建。
 
 ## Base Path
 

@@ -9,7 +9,7 @@ src/components/       UI 层：feature screen、ui primitive、providers
 src/domain/           业务逻辑：contracts、i18n、network、safe-url、adapter、store（按需）
 src/theme/            设计 token、Paper theme 映射、ThemeProvider
 src/test/             单测、组件测试、架构测试、测试 Provider
-env/                  环境模板（env/.env.<environment>.example）
+config/env/           环境模板（config/env/.env.<environment>.example）
 docs/rules/rn/        规范与代码模板
 docs/initialization/  初始化清单
 scripts/              门禁、卫生、env 初始化脚本
@@ -34,12 +34,12 @@ node tools/scaffold.mjs --type rn --name <project-id> --target ../<project-id>
 
 ```bash
 pnpm install
-pnpm env:init dev        # 生成 env/.env.development（同样支持 test / prod / staging / mock）
+pnpm env:init dev        # 生成 config/env/.env.development（同样支持 test / prod / staging / mock）
 pnpm dev                 # = dev:development，用 node --env-file 注入 env 文件后启动 Expo
 ```
 
-`env:init` 只复制 `env/.env.<environment>.example`，真实取值写入被 gitignore 的
-`env/.env.<environment>`；`dev` 映射 development、`prod` 映射 production。
+`env:init` 只复制 `config/env/.env.<environment>.example`，真实取值写入被 gitignore 的
+`config/env/.env.<environment>`；`dev` 映射 development、`prod` 映射 production。
 
 `pnpm start` / `pnpm ios` / `pnpm android` 是不注入 env 的裸 Expo 命令，只在已自行导出
 `EXPO_PUBLIC_*` 的终端里可用；业务联调请用 `pnpm dev:development` 或 `pnpm dev:mock`。
@@ -47,14 +47,14 @@ pnpm dev                 # = dev:development，用 node --env-file 注入 env �
 本地打包与 EAS 云构建共用同一套环境契约：
 
 ```bash
-pnpm build:staging       # node --env-file=env/.env.staging scripts/build-env.mjs
-pnpm build:production    # node --env-file=env/.env.production scripts/build-env.mjs
+pnpm build:staging       # node --env-file=config/env/.env.staging scripts/build-env.mjs
+pnpm build:production    # node --env-file=config/env/.env.production scripts/build-env.mjs
 npx eas build --profile staging
 npx eas build --profile production
 ```
 
 `scripts/env-utils.mjs` 负责 `__LAN_IP__` 替换、过滤 Expo 进程环境并设置 `EXPO_NO_DOTENV=1`；
-`eas.json` 的三个 profile 必须与 `env/.env.<environment>.example` 的 `EXPO_PUBLIC_*` 保持一致，
+`eas.json` 的三个 profile 必须与 `config/env/.env.<environment>.example` 的 `EXPO_PUBLIC_*` 保持一致，
 由 `src/test/architecture/eas-release-config.test.ts` 守护。
 
 骨架只提供发布规范、脚本与 profile 配置，不在骨架仓执行 EAS 云端构建；签名、商店凭据、
@@ -81,9 +81,9 @@ pnpm quality:check  # 一键跑完全部门禁（pre-push 自动执行）
 
 测试约定：
 
-- 测试文件放 `src/test/**/*.test.ts?(x)`，`jest.config.js` 用 `jest-expo` 预设。
+- 测试文件放 `src/test/**/*.test.ts?(x)`，`config/test/jest.config.js` 用 `jest-expo` 预设。
 - `tsconfig.json` 的七组 alias（`@app` / `@api` / `@components` / `@domain` / `@storage` / `@theme` /
-  `@test`）在 `jest.config.js` 的 `moduleNameMapper` 里一一对应；`@/*` 仅作兜底，业务代码不应再使用。
+  `@test`）在 `config/test/jest.config.js` 的 `moduleNameMapper` 里一一对应；`@/*` 仅作兜底，业务代码不应再使用。
 - 组件测试统一用 `@test/utils/test-providers` 的 `TestProviders`，不要在测试里直接 `new QueryClient()`。
 - `@testing-library/react-native` v14 的 `render` 是 **async**，必须 `await`，否则 `screen` 不会被绑定。
 - Query 测试里把 `retry` 关掉、`gcTime` 设为 `0`，避免残留定时器让 Jest 无法退出。

@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { basename } from 'node:path';
 import process from 'node:process';
 
 /**
@@ -44,7 +45,7 @@ function createDeploymentVersion(appEnv) {
  * @returns 文件名中的业务环境名；无法识别时返回 undefined。
  */
 function inferAppEnvFromFile(envFile) {
-  return envFile.match(/^\.env\.(mock|dev|test|prod)$/u)?.[1];
+  return basename(envFile).match(/^\.env\.(mock|dev|test|prod)$/u)?.[1];
 }
 
 /**

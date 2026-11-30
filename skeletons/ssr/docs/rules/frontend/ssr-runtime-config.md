@@ -16,7 +16,8 @@
 
 ## Environment Files
 
-> 通用 `.env` 文件约定(本地 `.env.local` 不提交、仅提交只含 key/占位符的 `.env.example`、严禁提交 `.env.production` 或真实凭证)按行业标准执行。
+> 通用 env 文件约定(本地 `config/env/.env.local` 不提交、仅提交只含 key/占位符的 `config/env/.env.example`、
+> 严禁提交 `config/env/.env.production` 或真实凭证)按行业标准执行。
 
 - mock/dev/test/prod 的配置差异必须通过 env、部署平台或受控配置文件表达，不在组件、service 或 gateway 中写死域名判断。
 
@@ -62,7 +63,8 @@
 
 ## PM2 And Process Runtime
 
-- PM2 启动 Next 时通过 `ecosystem.config.*`、平台变量或 secret manager 注入生产 env；不得依赖开发机 shell 隐式变量。
+- PM2 启动 Next 时通过 `config/deploy/ecosystem.config.cjs`（发布包内为 dist 根同名文件）、平台变量或
+  secret manager 注入生产 env；不得依赖开发机 shell 隐式变量。
 - PM2 配置必须声明 `NODE_ENV=production`、`APP_ENV`、`PORT`、`HOSTNAME`、日志级别、实例数和必要 secret 来源。
 - cluster 多实例必须读取同一套配置来源，env 变更后 reload/restart 并与发布版本/commit/build id 关联，使线上能确认当前实例实际读取的 env 摘要。
 

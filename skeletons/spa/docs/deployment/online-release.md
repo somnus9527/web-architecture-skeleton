@@ -82,7 +82,7 @@ bash scripts/build.sh --env prod --artifact ./spa-<release>.tar.gz --release-id 
 `build.sh` 会串联 `check:gates`、`check:security`、`typecheck`、`lint`、`test`，并把 release id 同时写入
 `VITE_DEPLOYMENT_VERSION`、`version.json` 和 `build-meta.json`。需要跳过检查时用 `--skip-checks`。
 
-本地没有 `.env.prod` 时，可以用平台等价注入验证：
+本地没有 `config/env/.env.prod` 时，可以用平台等价注入验证：
 
 ```bash
 APP_ENV=prod \

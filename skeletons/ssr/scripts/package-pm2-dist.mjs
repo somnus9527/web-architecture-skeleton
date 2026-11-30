@@ -6,7 +6,7 @@ const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const STANDALONE_DIR = path.join(ROOT_DIR, '.next', 'standalone');
 const NEXT_STATIC_DIR = path.join(ROOT_DIR, '.next', 'static');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
-const PM2_CONFIG_FILE = path.join(ROOT_DIR, 'ecosystem.config.cjs');
+const PM2_CONFIG_FILE = path.join(ROOT_DIR, 'config', 'deploy', 'ecosystem.config.cjs');
 const DEPLOY_SCRIPT_FILE = path.join(ROOT_DIR, 'scripts', 'deploy.sh');
 
 /**

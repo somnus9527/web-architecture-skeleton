@@ -70,7 +70,8 @@ jobs:
 
       - name: Create CI prod env
         run: |
-          cat > .env.prod <<'EOF'
+          mkdir -p config/env
+          cat > config/env/.env.prod <<'EOF'
           APP_ENV=prod
           APP_ORIGIN=https://distribution.example.com
           BACKEND_API_BASE_URL=https://api.example.com
@@ -89,7 +90,7 @@ jobs:
 
       - name: SEO runtime smoke
         run: |
-          PORT=4311 HOSTNAME=127.0.0.1 node --env-file=.env.prod .next/standalone/server.js > /tmp/ssr-seo.log 2>&1 &
+          PORT=4311 HOSTNAME=127.0.0.1 node --env-file=config/env/.env.prod .next/standalone/server.js > /tmp/ssr-seo.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do

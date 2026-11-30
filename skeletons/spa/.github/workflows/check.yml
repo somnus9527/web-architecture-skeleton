@@ -70,7 +70,8 @@ jobs:
 
       - name: Create CI prod env
         run: |
-          cat > .env.prod <<'EOF'
+          mkdir -p config/env
+          cat > config/env/.env.prod <<'EOF'
           APP_ENV=prod
           VITE_APP_TITLE=SPA Application
           VITE_APP_BASE_PATH=/spa-app/

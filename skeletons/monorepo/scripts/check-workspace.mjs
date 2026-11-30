@@ -195,7 +195,9 @@ function checkInheritance(entry) {
     '.prettierrc.json',
     '.prettierignore',
     '.editorconfig',
-    'commitlint.config.cjs',
+    'config/lint/commitlint.config.cjs',
+    'config/typescript/tsconfig.base.json',
+    'config/policy/repo-hygiene.json',
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
     'README.md',
@@ -220,8 +222,8 @@ function checkInheritance(entry) {
     fail(`${entry.dir}: 缺少 tsconfig.json`);
     return;
   }
-  if (tsconfig.extends !== '../../tsconfig.base.json') {
-    fail(`${entry.dir}: tsconfig.json 必须 extends ../../tsconfig.base.json`);
+  if (tsconfig.extends !== '../../config/typescript/tsconfig.base.json') {
+    fail(`${entry.dir}: tsconfig.json 必须 extends ../../config/typescript/tsconfig.base.json`);
   }
 }
 

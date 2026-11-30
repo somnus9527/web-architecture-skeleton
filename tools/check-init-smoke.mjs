@@ -183,6 +183,8 @@ function checkMonorepo() {
         'README.md',
         'AGENTS.md',
         'pnpm-lock.yaml',
+        'config/lint/commitlint.config.cjs',
+        'config/policy/repo-hygiene.json',
       ]) {
         if (existsSync(join(appDirectory, hoisted))) {
           failures.push(`${directory}: 根级配置 ${hoisted} 未被剥离`);
@@ -192,10 +194,10 @@ function checkMonorepo() {
 
     const appTsconfigs = readdirSync(join(target, 'apps', 'web')).filter((name) => /^tsconfig.*\.json$/u.test(name));
     const inherited = appTsconfigs.some((name) =>
-      readFileSync(join(target, 'apps', 'web', name), 'utf8').includes('../../tsconfig.base.json'),
+      readFileSync(join(target, 'apps', 'web', name), 'utf8').includes('../../config/typescript/tsconfig.base.json'),
     );
     if (!inherited) {
-      failures.push('apps/web: tsconfig 未继承 ../../tsconfig.base.json');
+      failures.push('apps/web: tsconfig 未继承 ../../config/typescript/tsconfig.base.json');
     }
 
     try {

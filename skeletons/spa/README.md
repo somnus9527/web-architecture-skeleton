@@ -81,8 +81,9 @@ pnpm licenses:notice
 pnpm test:a11y   # 真实 Chromium + axe；首次需 pnpm quality:check
 ```
 
-`pnpm dev` 默认同时启动 Prism 与 Vite mock 模式。`.env.dev`、`.env.test`、`.env.prod` 不提交，
-本地用 `pnpm env:init <env>` 生成，CI/CD 直接注入。`quality:check` 中的 `build:prod` 需要 `.env.prod`。
+`pnpm dev` 默认同时启动 Prism 与 Vite mock 模式。`config/env/.env.dev`、`.env.test`、`.env.prod` 不提交，
+本地用 `pnpm env:init <env>` 生成，CI/CD 直接注入。`quality:check` 中的 `build:prod` 需要
+`config/env/.env.prod`。
 
 ## 构建与发布
 
@@ -91,7 +92,7 @@ pnpm build:prod
 bash scripts/deploy.sh
 ```
 
-`build:prod` 经 `run-vite-with-env.mjs` 加载 `.env.prod` 并注入 release ID，静态产物直接输出到 `dist/`：
+`build:prod` 经 `run-vite-with-env.mjs` 加载 `config/env/.env.prod` 并注入 release ID，静态产物直接输出到 `dist/`：
 
 ```text
 Vite build
@@ -101,7 +102,7 @@ Vite build
   -> assets/
 ```
 
-`build:prod` 在构建前读取 `.env.prod`；该文件不存在时，要求 CI/CD 至少注入
+`build:prod` 在构建前读取 `config/env/.env.prod`；该文件不存在时，要求 CI/CD 至少注入
 `APP_ENV=prod` 及所需 `VITE_*` 变量。
 
 同一次构建只生成一个 release ID。优先使用 CI/CD 注入的

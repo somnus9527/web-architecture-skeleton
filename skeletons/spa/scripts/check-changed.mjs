@@ -176,7 +176,7 @@ if (sourceFiles.length > 0) {
   const existingTests = [...tests].filter((test) => existsSync(test));
   const vitestBin = join(process.cwd(), 'node_modules', '.bin', 'vitest');
   if (existingTests.length > 0 && existsSync(vitestBin)) {
-    run(vitestBin, ['run', ...existingTests]);
+    run(vitestBin, ['run', '--config', 'config/test/vitest.config.ts', ...existingTests]);
   }
 
   const tscBin = join(process.cwd(), 'node_modules', '.bin', 'tsc');

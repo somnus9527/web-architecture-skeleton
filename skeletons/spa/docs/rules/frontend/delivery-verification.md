@@ -24,7 +24,7 @@
 - 所有请求走 app-local `src/shared/tools/api-client.ts`、明确提升的 `packages/tools` 请求工厂,或已批准的请求封装;domain fetch hook 至少暴露 `data`/`loading`/`error`。
 - **mock / Prism / OpenAPI / `{ data, code, codeMsg }` 包**(Prism 读 `mocks/openapi.yaml`、example 用 `$ref` 拆分、每个运行时 service 方法映射 OpenAPI path+operationId、mock 返回字段与 OpenAPI/API 文档一致、缺包裹时 API client 报 contract error、`Planned`/未实现端点显式标注、schema 足以捕获 DTO 漂移)按 [`./mock-and-integration.md`](./mock-and-integration.md) 与 [`./api-contracts.md`](./api-contracts.md) 验收,本文不重复。
 - **i18n / 硬编码文案**(`zh-CN` 与 `en-US` 存在且 key order 对齐、用户可见文案全部 locale-backed、fallback `codeMsg`/校验/Snackbar/空/错/aria/placeholder/mock 展示文案均走 locale,品牌/协议名/日志/注释/测试除外)按 [`./i18n.md`](./i18n.md) 验收,本文不重复。
-- **环境、base URL 与认证传输**:`.env.mock/.dev/.test/.prod` 契约明确;mock=>real base URL 与确认的
+- **环境、base URL 与认证传输**:`config/env/.env.mock/.dev/.test/.prod` 契约明确;mock=>real base URL 与确认的
   token 或 cookie/session 路径在真实联调交付时已记录或实现。变体专属的认证链路见补段。
 - PM 专属 check 与生产构建在脚本存在时通过(如 `pnpm check`、`pnpm build:prod`);依赖/typecheck/lint/format/OpenAPI-mock/build/dev-mock 失败都是全量交付的 blocker。
 - 启动策略:用户要启动时先看脚本;有 Prism/OpenAPI mock 且有 `dev:mock` 则用 `dev:mock`,否则用 `dev`/`dev:dev`;启动后若有多环境配置和匹配命令(`dev:mock`/`dev:dev`/`dev:test` 或 `--mode <env>`),报告环境=>命令映射和实际启动的环境。

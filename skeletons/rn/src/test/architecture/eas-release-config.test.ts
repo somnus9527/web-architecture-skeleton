@@ -45,7 +45,7 @@ describe('EAS release config', () => {
   });
 
   it.each(profiles)('should keep %s env in sync with the env contract', (profile) => {
-    const contract = readEnvFile(`env/.env.${profile}.example`);
+    const contract = readEnvFile(`config/env/.env.${profile}.example`);
     const easEnv = easConfig.build[profile].env ?? {};
 
     for (const [key, value] of Object.entries(contract)) {
@@ -64,7 +64,7 @@ describe('EAS release config', () => {
   });
 
   it('should keep mock endpoints out of staging and production', () => {
-    const mockUrl = readEnvFile('env/.env.mock.example').EXPO_PUBLIC_API_BASE_URL;
+    const mockUrl = readEnvFile('config/env/.env.mock.example').EXPO_PUBLIC_API_BASE_URL;
 
     for (const profile of ['staging', 'production'] as const) {
       expect(easConfig.build[profile].env?.EXPO_PUBLIC_API_BASE_URL).not.toBe(mockUrl);

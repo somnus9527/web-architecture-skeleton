@@ -57,15 +57,18 @@ Node 与 pnpm 的版本各自只有一个权威来源,不允许在 CI 里再写�
 | `pnpm check:security`             | 安全：凭证存储（含 `userInfo.token` 等深层字段）、XSS sink、外链/消息、公开 env | 命中任一项 |
 | `pnpm check:architecture`         | 架构测试：feature 隔离、shared 依赖、文件行数、hook 重复、UI 契约               | 命中任一项 |
 | `pnpm check:changed`              | pre-push 增量检查：只跑本次变更影响到的 lint/架构测试/安全扫描                  | 命中任一项 |
-| `pnpm env:init <dev\|test\|prod>` | 从 `.env.<env>.example` 生成本地 env                                            | 模板缺失   |
+| `pnpm env:init <dev\|test\|prod>` | 从 `config/env/.env.<env>.example` 生成本地 env                                 | 模板缺失   |
 
-`quality:check` 已串联 `check:gates`、`check:hygiene`、`check:security` 与 `check:architecture`。
+`quality:check` 已串联 `check:gates`、`check:config`、`check:hygiene`、`check:security` 与 `check:architecture`。
 本地提交前由 pre-commit 运行 `check-staged.mjs --staged`（卫生 + 安全 + 后续 UI 分片）；commit-msg
 先跑 commitlint，再按 staged 文件要求 `Security-Review` / `UI-Catalog` / `Dependency` 证据；pre-push
 只跑 `check:changed.mjs` 的增量影响检查，不跑全量架构测试。CI 运行 `--tracked` 全量检查，是最终权威。
 
-卫生阈值与白名单集中在项目根的 `.repo-hygiene.json`，按实际素材规模调整；`.env.example` 是公开配置契约，
-新增变量先改契约再改本地文件。
+卫生阈值与白名单集中在 `config/policy/repo-hygiene.json`，按实际素材规模调整；
+`config/env/.env.example` 是公开配置契约，新增变量先改契约再改本地文件。
+
+配置布局由 `check:config`（`scripts/check-config-layout.mjs`）守护：根目录白名单、必需配置存在、
+所有工具调用点带 `--config`。新增配置时先读 `config/README.md`，不要直接放根目录。
 
 ## 测试覆盖率
 
@@ -95,9 +98,9 @@ Node 与 pnpm 的版本各自只有一个权威来源,不允许在 CI 里再写�
 真实浏览器层的约定：
 
 - 只拦 `serious` / `critical`；`moderate` / `minor` 写进测试标注但不阻塞，避免样式迭代期长期红灯。
-- 共享原语由夹具 `src/test/a11y/harness.tsx`（入口 `a11y.html`）统一渲染；**新增 `src/shared/ui/*.tsx`
+- 共享原语由夹具 `src/test/a11y/harness.tsx`（入口 `e2e/a11y/fixture.html`）统一渲染；**新增 `src/shared/ui/*.tsx`
   必须同步进夹具**，否则 `src/test/a11y/harness-coverage.test.ts` 失败。夹具不得被应用代码 import。
-- 夹具不参与生产构建：Vite 只把 `index.html` 作为入口，`a11y.html` 不会被 `build` 收录。
+- 夹具不参与生产构建：Vite 只把 `index.html` 作为入口，`e2e/a11y/fixture.html` 不会被 `build` 收录。
 - 该层默认**不进** `quality:check`、pre-commit、pre-push，也不进模板 CI：它需要下载 Chromium，而模板里的
   收益主要来自共享原语。派生项目有合规或无障碍要求时，用 `pnpm browsers:install && pnpm test:a11y` 手动开启，
   再自行接进流水线；没有 Web UI 的项目可以整组移除并在 ADR 说明。
@@ -108,7 +111,7 @@ Node 与 pnpm 的版本各自只有一个权威来源,不允许在 CI 里再写�
 
 `pnpm check:licenses` 只读生产依赖（`pnpm licenses list --prod`）：devDependency 不进产物，不参与判定。
 
-- 策略在 `.license-policy.json`：`allow` 放行；`review` 必须逐条登记到 `reviewed`（负责人 + 理由 + 期限）；
+- 策略在 `config/policy/license-policy.json`：`allow` 放行；`review` 必须逐条登记到 `reviewed`（负责人 + 理由 + 期限）；
   `deny` 与**未知许可**直接失败，不允许「没有 license 字段」被当成放行。
 - `THIRD_PARTY_NOTICES.md` 由 `pnpm licenses:notice` 生成，禁止手改；`check:licenses` 会校验它与当前依赖树
   是否一致，过期即失败。
