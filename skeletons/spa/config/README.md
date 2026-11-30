@@ -9,6 +9,7 @@
 | `config/env/`        | `.env.example`、`.env.mock`、`.env.<env>.example` 环境模板 |
 | `config/lint/`       | `commitlint.config.cjs`                                    |
 | `config/build/`      | `vite.config.ts`                                           |
+| `config/deploy/`     | `release.json`（入口槽位、发布根、web root、upstream）     |
 | `config/test/`       | `vitest.config.ts`、`playwright.config.ts`                 |
 | `config/typescript/` | `tsconfig.app.json`、`tsconfig.node.json`                  |
 | `config/policy/`     | 许可证、安全、SRI、仓库卫生等门禁策略 JSON                 |

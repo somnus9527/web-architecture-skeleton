@@ -60,7 +60,8 @@ kebab-case 基础项目名，并要求明确是否有配套后端仓库（`--bac
 frontend package = <project-id>-web
 application title = <project-id>-web
 base path        = /<project-id>/
-static root      = /var/www/<project-id>
+entry link       = /var/www/<project-id>
+app root         = /srv/<project-id>
 ```
 
 初始化时同步替换：

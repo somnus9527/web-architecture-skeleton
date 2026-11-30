@@ -16,7 +16,7 @@ describe('SPA deployment contract', () => {
     expect(packageJson.scripts).not.toHaveProperty('start:prod');
   });
 
-  it('supports release/rollback with a configurable app root and Nginx reload', async () => {
+  it('supports release/rollback with a fixed slot and current symlink', async () => {
     const deployScript = await readProjectFile('scripts/deploy.sh');
 
     expect(deployScript).toContain('release|rollback');
@@ -25,6 +25,19 @@ describe('SPA deployment contract', () => {
     expect(deployScript).toContain('nginx -t');
     expect(deployScript).toContain('nginx -s reload');
     expect(deployScript).not.toContain('NGINX_BIN');
+    expect(deployScript).toContain('.app-identity');
+    expect(deployScript).toContain('ENTRY_LINK');
+    expect(deployScript).toContain('releases.log');
+    expect(deployScript).toContain('load_runtime_env');
+  });
+
+  it('renders nginx config and collects runtime env during build', async () => {
+    const buildScript = await readProjectFile('scripts/build.sh');
+
+    expect(buildScript).toContain('render-nginx.mjs');
+    expect(buildScript).toContain('collect-runtime-env.mjs');
+    expect(buildScript).toContain('build-meta.json');
+    expect(buildScript).toContain('.deploy/deploy.sh');
   });
 
   it('emits release metadata and preserves SPA history fallback', async () => {
@@ -33,10 +46,20 @@ describe('SPA deployment contract', () => {
 
     expect(viteConfig).toContain("fileName: 'version.json'");
     expect(viteConfig).not.toContain('outDir');
-    expect(nginxConfig).toContain('try_files $uri $uri/ /<project-id>/index.html');
-    expect(nginxConfig).toContain('proxy_pass http://127.0.0.1:<api-port>');
+    expect(nginxConfig).toContain('root <web-root>');
+    expect(nginxConfig).toContain('try_files $uri $uri/ /<entry-name>/index.html');
+    expect(nginxConfig).toContain('proxy_pass <api-upstream>');
     expect(nginxConfig).toContain('Cache-Control "no-store, no-cache, must-revalidate');
     expect(nginxConfig).toContain('CDN-Cache-Control "no-store"');
     expect(nginxConfig).toContain('Cache-Control "public, max-age=31536000, immutable"');
+    expect(nginxConfig).toContain('location ~ (^|/)\\.');
+  });
+
+  it('keeps the entry slot unique and outside the web root', async () => {
+    const releaseConfig = JSON.parse(await readProjectFile('config/deploy/release.json'));
+
+    expect(releaseConfig.releaseModel).toBe('symlink');
+    expect(releaseConfig.basePath).toBe(`/${releaseConfig.entryName}/`);
+    expect(releaseConfig.appRoot.startsWith(`${releaseConfig.webRoot}/`)).toBe(false);
   });
 });

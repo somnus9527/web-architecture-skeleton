@@ -10,7 +10,7 @@
 | `config/lint/`       | `commitlint.config.cjs`                                    |
 | `config/test/`       | `vitest.config.ts`、`playwright.config.ts`                 |
 | `config/typescript/` | `tsconfig.build.json`（Next 生产构建类型检查）             |
-| `config/deploy/`     | `ecosystem.config.cjs`（发布时复制到 dist 根）             |
+| `config/deploy/`     | `ecosystem.config.cjs`、`release.json`（发布根与 upstream） |
 | `config/policy/`     | 许可证、安全、SRI、仓库卫生等门禁策略 JSON                 |
 
 ## 必须留在根目录的文件

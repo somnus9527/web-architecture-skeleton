@@ -37,6 +37,7 @@
 ## 4. 启动必须加载并校验 env(fail-fast)
 
 - 禁止缺少明确配置来源就直接启动:dev / build 经 `config/env/.env.<env>` 加载;生产 start 仅使用 PM2、部署平台或 secret manager 注入的进程环境,不依赖未随产物发布的 `config/env/.env.prod`。
+- 部署平台在部署阶段读不到构建期变量时（如云效主机部署），由 `build.sh` 按 `config/deploy/runtime-env.keys` 把运行时变量固化进制品，`deploy.sh` 注入后再启动进程；secret 类变量需显式允许或部署时覆盖。
 - 服务端启动做 runtime validation(Zod / envalid 等),缺关键 key **启动即失败**,不在请求中途才发现;
   SSR 的配置读取与校验细则见变体补段。客户端 public config 单独 schema。
 

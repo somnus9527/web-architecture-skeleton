@@ -141,7 +141,12 @@ function deriveProjectValues(projectId, backendRoot, packageName) {
     deliveryDocRoot: backendRoot === 'N/A' ? '.' : backendRoot,
     basePath: `/${projectId}/`,
     initializationDate: formatLocalDate(new Date()),
-    staticRoot: `/var/www/${projectId}`,
+    entryName: projectId,
+    entryLink: `/var/www/${projectId}`,
+    appRoot: `/srv/${projectId}`,
+    webRoot: '/var/www',
+    apiUpstream: 'http://127.0.0.1:8080',
+    publicHost: 'app.example.com',
     versionChannel: `${projectId}-frontend-version`,
     versionStorageKey: `${projectId}:last-refreshed-version`,
     sessionStorageKey: `${projectId}:session.v1`,
@@ -303,7 +308,8 @@ project-id       = ${values.projectId}
 package / title  = ${values.appName}
 browser base path = ${values.basePath}
 version endpoint = ${values.basePath}version.json
-static root      = ${values.staticRoot}
+entry link       = ${values.entryLink}
+app root         = ${values.appRoot}
 \`\`\`
 
 `;
@@ -393,7 +399,8 @@ function buildProjectNaming(values) {
 - \`<project-id>\`: \`${values.projectId}\`
 - \`<frontend-package-name>\`: \`${values.appName}\`
 - \`<app-base-path>\`: \`${values.basePath}\`
-- \`<static-root>\`: \`${values.staticRoot}\`
+- \`<entry-link>\`: \`${values.entryLink}\`
+- \`<app-root>\`: \`${values.appRoot}\`
 - \`<api-upstream>\`: \`未绑定\`
 - \`<backend-root>\`: \`${values.backendRoot}\`
 - \`<delivery-doc-root>\`: \`${values.deliveryDocRoot}\`
@@ -407,7 +414,8 @@ function buildProjectNaming(values) {
 - Version channel: \`${values.versionChannel}\`
 - Version storage key: \`${values.versionStorageKey}\`
 - Session storage key: \`${values.sessionStorageKey}\`
-- Static root: \`${values.staticRoot}\`
+- Entry link: \`${values.entryLink}\`
+- App root: \`${values.appRoot}\`
 
 API base URL、Nginx upstream 和正式域名由对应环境与发布平台配置。
 
@@ -437,7 +445,8 @@ function buildProjectAdr(values) {
 - Project ID: \`${values.projectId}\`
 - App name: \`${values.appName}\`
 - Base path: \`${values.basePath}\`
-- Static root: \`${values.staticRoot}\`
+- Entry link: \`${values.entryLink}\`
+- App root: \`${values.appRoot}\`
 
 ## 决策
 
@@ -447,8 +456,9 @@ OpenAPI/Prism 和 Vitest。
 应用使用 history 路由。构建期 base path、React Router basename 和 Nginx location 必须使用
 同一项目路径。
 
-生产制品由 Vite 直接输出到 \`dist/\`，由 Nginx 托管静态文件并提供 history fallback。
-发布平台负责部署完整 \`dist/\`，\`deploy.sh\` 只负责校验 Nginx 配置并执行 reload。
+生产制品由 Vite 直接输出到 \`dist/\`。发布采用固定槽位 + 软链：
+\`${values.entryLink}\` 指向 \`${values.appRoot}/current\`，\`current\` 指向不可变的
+\`releases/<release-id>\`。发布只切换 \`current\`，Nginx 配置保持静态并提供 history fallback。
 
 ## 会话鉴权
 
@@ -490,6 +500,27 @@ function updateProjectDocuments(values, dryRun) {
   applyFileUpdate('.agents/spa-project.md', buildProjectBinding(values), dryRun, changedFiles);
   applyFileUpdate('docs/rules/shared/project-naming.md', buildProjectNaming(values), dryRun, changedFiles);
   applyFileUpdate('docs/decisions/adr-000-spa-project-baseline.md', buildProjectAdr(values), dryRun, changedFiles);
+
+  const releaseConfigPath = 'config/deploy/release.json';
+  const releaseConfig = `${JSON.stringify(
+    {
+      schemaVersion: 1,
+      variant: 'spa',
+      projectId: values.projectId,
+      appName: values.appName,
+      basePath: values.basePath,
+      entryName: values.entryName,
+      releaseModel: 'symlink',
+      webRoot: values.webRoot,
+      appRoot: values.appRoot,
+      apiUpstream: values.apiUpstream,
+      publicHost: values.publicHost,
+    },
+    null,
+    2,
+  )}\n`;
+  writeFileSync(join(ROOT_DIRECTORY, releaseConfigPath), releaseConfig);
+  changedFiles.push(releaseConfigPath);
 
   const releasePath = 'docs/deployment/online-release.md';
   const release = read(releasePath)
@@ -543,7 +574,8 @@ function initializeProject() {
       `backend-root: ${values.backendRoot}\n` +
       `delivery-doc-root: ${values.deliveryDocRoot}\n` +
       `base-path: ${values.basePath}\n` +
-      `static-root: ${values.staticRoot}\n` +
+      `entry-link: ${values.entryLink}\n` +
+      `app-root: ${values.appRoot}\n` +
       `changed-files: ${changedFiles.length}\n` +
       changedFiles.map((filePath) => `- ${filePath}\n`).join(''),
   );

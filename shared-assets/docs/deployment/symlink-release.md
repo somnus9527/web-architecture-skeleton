@@ -2,174 +2,147 @@
 
 > 线上应急时先看 [`rollback-quick-reference.md`](./rollback-quick-reference.md)，一页纸列出各模型服务器命令。
 
-适用于服务器允许创建/切换软链的场景。软链让 `deploy.sh` 可以完整处理“发布 + 回滚”，不需要手工改 Nginx 配置；回滚也可以由脚本自动完成。
+本地可用 [`deploy-smoke.md`](./deploy-smoke.md) 的 Docker 冒烟验证发布、回滚与公网暴露面。
 
-发布根目录可配置：`--app-root /var/www/<app>` 或环境变量 `APP_ROOT`，`--release-root` 是同一参数的别名。整个流程只需要 `tar`、`cp`、`mv`、`ln`、`find`、`sha256sum`/`shasum` 和 `curl`，**不依赖 `rsync`**。
-
-`release` 的 `--artifact` 只在 `releases/<id>` 不存在时需要；如果目录已存在，可以只传 `--release-id`，脚本校验 `SHA256SUMS` 后直接切 `current`。这正好覆盖云效回滚“重跑历史脚本”的场景。
-
-## 1. 目录布局
+适用于服务器允许创建/切换软链的场景。核心模型是**固定槽位 + 两级软链**：
 
 ```text
-/var/www/<app>/                 # SPA；SSR 换成 /opt/<app>
-  releases/
-    20261126-1030-abc1234/      # 每次发布一个完整制品
-    20261126-0900-def5678/
-  current -> releases/20261126-1030-abc1234
-  previous -> releases/20261126-0900-def5678
-  shared/                       # 日志、上传等不随版本删除
-  .deploy.lock
+webRoot/<entryName>            # 固定槽位，部署期间不变
+  -> appRoot/current           # 每次发布只切这一层
+       -> appRoot/releases/<releaseId>
 ```
 
-- `releases/<id>/` 是不可变制品；发布后不再修改。
-- `current` 是唯一线上入口；`previous` 只记录上一版，供回滚。
-- `shared/` 不参与版本切换；SSR 的日志、上传目录放这里。
-- 软链必须是**相对软链**，避免挂载点/迁移后绝对路径失效。
+这样 Nginx 配置可以永久静态，发布和回滚都只动 `current`；`releases/`、`shared/`、锁文件和运行时 env 全部在 `appRoot` 内，不在 web 静态根里。
 
-## 2. deploy.sh：发布 + 回滚都由脚本处理
+## 1. 发布配置
 
-推荐命令接口：
+所有路径与槽位来自 `config/deploy/release.json`：
 
-```bash
-scripts/deploy.sh release  --app-root /var/www/<app> [--artifact dist] --release-id <id> [--no-reload]
-scripts/deploy.sh rollback --app-root /var/www/<app> [--to <id>] [--no-reload]
-```
-
-### 2.1 release 流程
-
-```bash
-set -Eeuo pipefail
-
-APP_ROOT=/var/www/<app>
-RELEASE_ID=${RELEASE_ID:?}
-ARTIFACT=${ARTIFACT:?}
-RELEASE_DIR="$APP_ROOT/releases/$RELEASE_ID"
-LOCK=/var/lock/<app>.deploy.lock
-
-umask 022
-exec 9>"$LOCK"
-flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
-
-# 1. 解包到新 release 目录；不要覆盖已有目录
-test ! -e "$RELEASE_DIR" || { echo "release exists: $RELEASE_DIR" >&2; exit 1; }
-mkdir -p "$RELEASE_DIR"
-tar -xzf "$ARTIFACT" -C "$RELEASE_DIR"
-test -f "$RELEASE_DIR/index.html"          # SPA
-# test -f "$RELEASE_DIR/server.js"         # SSR
-sha256sum -c "$RELEASE_DIR/SHA256SUMS"
-
-# 2. 记录当前版本，准备原子切换
-CURRENT_BEFORE=$(readlink -f "$APP_ROOT/current" || true)
-rm -f "$APP_ROOT/.current.tmp"
-ln -s "releases/$RELEASE_ID" "$APP_ROOT/.current.tmp"
-mv -Tf "$APP_ROOT/.current.tmp" "$APP_ROOT/current"
-
-# 3. 健康检查；失败自动回滚到切换前版本
-if ! curl -fsS "http://127.0.0.1/<base>/version.json" >/dev/null; then
-  if [[ -n "$CURRENT_BEFORE" ]]; then
-    rm -f "$APP_ROOT/.current.tmp"
-    ln -s "releases/$(basename "$CURRENT_BEFORE")" "$APP_ROOT/.current.tmp"
-    mv -Tf "$APP_ROOT/.current.tmp" "$APP_ROOT/current"
-  fi
-  echo "health check failed, rolled back" >&2
-  exit 1
-fi
-
-# 4. 更新 previous，保留当前版本
-if [[ -n "$CURRENT_BEFORE" ]]; then
-  rm -f "$APP_ROOT/.previous.tmp"
-  ln -s "releases/$(basename "$CURRENT_BEFORE")" "$APP_ROOT/.previous.tmp"
-  mv -Tf "$APP_ROOT/.previous.tmp" "$APP_ROOT/previous"
-fi
-
-# 5. SPA 可 reload 让 open_file_cache 立刻失效；SSR 必须 reload/restart
-if [[ "${NO_RELOAD:-false}" != "true" ]]; then
-  nginx -t && nginx -s reload        # SPA 静态
-  # pm2 startOrReload "$RELEASE_DIR/ecosystem.config.cjs" --update-env  # SSR
-fi
-```
-
-关键点：
-
-- `mv -Tf` 是原子替换软链；不要用 `ln -sfn` 直接覆盖（并发/中断时可能短暂缺失）。
-- 先解包、校验，再切 `current`；切之前不要动旧版本。
-- 健康检查失败必须自动回滚，不能先 `pm2 save` 或删旧版本。
-- `current` 用相对软链；Nginx `root` 指向 `current`。
-- SPA 静态切换后 `nginx -s reload` 不是严格必需，但能清 `open_file_cache`，建议保留。
-- SSR 必须 `pm2 startOrReload`，因为运行中的 Node 进程不会因为软链切换自动换代码。
-
-### 2.2 rollback 流程
-
-```bash
-set -Eeuo pipefail
-
-APP_ROOT=/var/www/<app>
-TARGET_ID=${1:-$(basename "$(readlink -f "$APP_ROOT/previous")")}
-TARGET_DIR="$APP_ROOT/releases/$TARGET_ID"
-
-test -d "$TARGET_DIR" || { echo "missing release: $TARGET_DIR" >&2; exit 1; }
-
-rm -f "$APP_ROOT/.current.tmp"
-ln -s "releases/$TARGET_ID" "$APP_ROOT/.current.tmp"
-mv -Tf "$APP_ROOT/.current.tmp" "$APP_ROOT/current"
-
-curl -fsS "http://127.0.0.1/<base>/version.json" >/dev/null
-
-if [[ "${NO_RELOAD:-false}" != "true" ]]; then
-  nginx -t && nginx -s reload
-  # pm2 startOrReload "$TARGET_DIR/ecosystem.config.cjs" --update-env
-fi
-```
-
-回滚不需要重新构建；只切软链 + reload/restart。旧 release 和旧 assets 必须还在。
-
-## 3. 手动回滚（脚本不可用时）
-
-只需要三条命令：
-
-```bash
-cd /var/www/<app>
-rm -f .current.tmp
-ln -s releases/<previous-id> .current.tmp
-mv -Tf .current.tmp current
-nginx -t && nginx -s reload
-# SSR: RELEASE_DIR=/opt/<app>/releases/<previous-id> pm2 startOrReload ...
-curl -fsS http://127.0.0.1/<base>/version.json
-```
-
-手动回滚的风险是选错 release、漏健康检查、漏 PM2 reload；所以优先用 `deploy.sh rollback`，并把“上一版 ID”记录在发布日志里。
-
-## 4. Nginx 与权限
-
-SPA：
-
-```nginx
-root /var/www/<app>/current;
-location /<base>/ {
-  try_files $uri $uri/ /<base>/index.html;
+```json
+{
+  "variant": "spa",
+  "projectId": "b2b",
+  "entryName": "b2b",
+  "releaseModel": "symlink",
+  "webRoot": "/var/www",
+  "appRoot": "/srv/b2b",
+  "basePath": "/b2b/",
+  "apiUpstream": "http://127.0.0.1:8080",
+  "publicHost": "app.example.com"
 }
 ```
 
-- Nginx 默认跟随软链；不要启用 `disable_symlinks on`。
-- `index.html`/`version.json` 必须 `no-store`；`assets/**` immutable。
-- 发布账号只需应用目录写权限；`nginx -t/reload` 没权限时用 `--no-reload`，由运维执行。
-- 不要给发布账号 `/etc/nginx` 写权限；配置本身不随版本变。
+- `entryName` 是**部署实例键**：默认等于 `projectId`；同机多环境用 `b2b-staging` 这类后缀。
+- SPA 要求 `basePath` 首段与 `entryName` 一致；`appRoot` 不得位于 `webRoot` 内。
+- SSR 没有 web root，`appRoot` 默认 `/opt/<entryName>`，Nginx 反代到 `appUpstream`。
 
-SSR：
+## 2. 目录布局
 
-- `ecosystem.config.cjs` 的 `cwd` 指向 `current`，或读取 `RELEASE_DIR`。
-- 切 `current` 后必须 `pm2 startOrReload current/ecosystem.config.cjs --update-env`。
-- 健康检查通过后再 `pm2 save`；失败回滚 `current` 并重新启动旧版本。
+```text
+/srv/<entryName>/                 # SPA；SSR 换成 /opt/<entryName>
+  releases/
+    20261130-1030-abc1234/        # 不可变制品
+  current -> releases/<id>
+  previous -> releases/<id>
+  shared/
+    releases.log                  # 发布顺序，rollback 用它找上一版
+    env/<release-id>.env          # 运行时环境变量，0600
+  .app-identity                   # 项目/槽位身份，防止跨项目串目录
+  .deploy.lock
 
-## 5. 保留与清理
+/var/www/<entryName> -> ../srv/<entryName>/current   # 入口软链，创建一次后不再改
+```
 
-- 至少保留 3 个 release；旧 release 保留 7 天或按磁盘策略。
-- 清理前确认没有 `current`/`previous` 指向它。
-- SPA 的 `assets/` 在 release 目录内，删旧 release 会删旧 assets；如果旧标签页要求可回退，保留更久。
-- 清理用 `find releases -maxdepth 1 -type d -mtime +7`，排除 `current`/`previous` 目标。
+- `releases/<id>/` 发布后不再修改；`current` 是唯一线上入口。
+- `previous` 只记录上一版；回滚目标优先取 `shared/releases.log` 里 current 之前的一版，避免“重放旧制品后 previous 反转”。
+- 入口软链必须是**相对软链**；`appRoot` 尽量与 `webRoot` 在同一文件系统或稳定挂载点。
+- Nginx 需要以 `disable_symlinks off` 运行（默认即关闭），并保证运行用户对 `appRoot` 有 `o+x` 穿越权限。
 
-## 6. 结论
+## 3. deploy.sh：发布 + 回滚都由脚本处理
 
-- 走软链时，`deploy.sh` 可以完整处理发布：解包、校验、切 `current`、健康检查、reload/restart。
-- 回滚也建议由 `deploy.sh rollback` 处理，不要只靠手工；手工命令很简单，但容易漏健康检查和进程重启。
-- 软链模式比“无软链入口替换”更统一：Nginx/PM2 永远指向 `current`，发布和回滚都只切一个指针。
+默认从 `release.json` 读取路径，不需要每次传 `--app-root`：
+
+```bash
+bash scripts/deploy.sh release --artifact ./spa-<release>.tar.gz
+bash scripts/deploy.sh rollback
+```
+
+覆盖项（多环境或临时目录）：
+
+```bash
+bash scripts/deploy.sh release --artifact ./spa-<release>.tar.gz \
+  --entry-name b2b-staging --app-root /srv/b2b-staging --web-root /var/www
+```
+
+`--release-id` 可省略：脚本从制品 `build-meta.json` 读取，确保目录名、`version.json` 和 `build-meta.json` 三者一致。
+
+云效主机部署只下发制品、不 checkout 仓库时，用制品里的 `.deploy/` 执行：
+
+```bash
+tar -xzf package.tgz -C /tmp/release
+bash /tmp/release/.deploy/deploy.sh release \
+  --release-config /tmp/release/.deploy/release.json \
+  --artifact package.tgz
+```
+
+`.deploy/` 是 dot 目录，Nginx 的 `location ~ (^|/)\.` 会拒绝公网访问。
+
+### 3.1 release 流程
+
+1. 校验 `release.json`，写入/比对 `.app-identity`；
+2. 检查入口软链归属：指向别的 `appRoot` 或不是软链就拒绝，绝不删除；
+3. 解包到 `appRoot/.incoming-<id>`，校验 `SHA256SUMS` 后原子改名为 `releases/<id>`；
+4. 读取制品 `build-meta.json`，确认 `projectId`/`entryName` 与当前槽位一致；
+5. 注入 `.runtime-env`（见第 5 节）；
+6. 原子切换 `current`，按需创建入口软链；
+7. SSR 先 `pm2 startOrReload --update-env` 再探活；SPA 探活后 `nginx -t && nginx -s reload`；
+8. 健康检查比对 `version.json` 的 `releaseId`，失败自动切回；
+9. 更新 `previous`、追加 `shared/releases.log`、可选刷新 CDN。
+
+### 3.2 rollback 流程
+
+```bash
+bash scripts/deploy.sh rollback            # 回到 releases.log 里 current 的上一版
+bash scripts/deploy.sh rollback --to <id>  # 指定版本
+```
+
+只切 `current` + reload/restart + 健康检查，不重新构建。`releases/` 至少保留 30 天且不少于 5 个版本，覆盖云效历史制品保留期。
+
+## 4. Nginx 契约
+
+```nginx
+root /var/www;                       # 不是 appRoot
+location /<entryName>/ {
+    try_files $uri $uri/ /<entryName>/index.html;
+}
+```
+
+- `root` 保持在 `webRoot`，入口软链提供 `/<entryName>` 这一层路径；这样 `basePath` 不会在 URI 里出现两次。
+- 具体 server 块由 `scripts/render-nginx.mjs` 从 `docs/deployment/nginx.example.conf` 渲染，输出到 `dist/.deploy/nginx/<entryName>.conf`；线上由运维一次性放置并 include，之后不随版本变。
+- 回滚不会恢复 Nginx 配置，所以配置必须静态。
+
+## 5. 运行时环境变量
+
+云效主机部署阶段读不到流水线变量，因此运行时配置在构建阶段固化：
+
+- `config/deploy/runtime-env.keys` 声明 `KEY=config|secret`（`?` 表示必需）；
+- `build.sh` 写 `dist/.runtime-env`（0600），缺失必需键直接失败；
+- `deploy.sh` 注入后移到 `shared/env/<release-id>.env` 并从 release 目录删除；
+- 键名同时作为 `PM2_ENV_ALLOWLIST` 传给 `ecosystem.config.cjs`，避免 PM2 白名单二次过滤。
+
+## 6. 云效回滚语义
+
+云效“复原”是用历史制品和历史部署脚本重跑一次部署，不是状态回切（[主机部署](https://help.aliyun.com/zh/yunxiao/user-guide/host-deployment-1)）：
+
+- 部署脚本必须支持重复执行；`deploy.sh` 对已存在的 `releases/<id>` 只校验并复用；
+- `RELEASE_ID` 从制品读取，不能从流水线运行时间生成；
+- 历史部署包只保留 30 天，超期只能靠服务器上的 `releases/` 执行 `deploy.sh rollback`；
+- 不要把 `deploy.sh` 逻辑放在流水线 UI 或服务器上的可写脚本里，随制品走或内联在历史部署记录里。
+
+## 7. 多项目防串
+
+- 槽位唯一键是 `entryName`；不同项目/实例不能共用同一个 `entryName`。
+- `.app-identity` 记录 `projectId/entryName/webRoot/appRoot`，不一致直接失败。
+- 入口软链只允许指向自己的 `appRoot`；发现指向别处就停止，交给人工判断。
+- 制品 `build-meta.json` 带 `projectId/entryName`，发错包会在解包后立即失败。
+- PM2 应用名、日志目录、`shared/env` 都按 `entryName` 隔离。

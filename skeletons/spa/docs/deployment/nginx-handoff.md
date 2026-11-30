@@ -2,16 +2,18 @@
 
 发布前由应用 owner 与运维共同确认：
 
-| 配置                 | 默认占位                                       |
+| 配置                 | 取值来源 / 默认                                |
 | -------------------- | ---------------------------------------------- |
-| `VITE_APP_BASE_PATH` | `/<project-id>/` 或 `/`                        |
-| 部署目录（static）   | `/var/www/<project-id>`；Nginx `root /var/www` |
+| `VITE_APP_BASE_PATH` | `/<entry-name>/`，与 `release.json` 的 basePath 一致 |
+| Nginx `root`         | `release.json` 的 `webRoot`（默认 `/var/www`） |
+| 入口槽位             | `<webRoot>/<entryName>` -> `<appRoot>/current` |
+| 发布根               | `release.json` 的 `appRoot`（默认 `/srv/<entryName>`） |
 | API location         | `/api/`                                        |
-| API upstream         | `http://127.0.0.1:<api-port>`                  |
+| API upstream         | `release.json` 的 `apiUpstream`                |
 
 交接必须提供：
 
-- `pnpm build:prod` 和 `dist/` 制品上传方式
+- `bash scripts/build.sh` 产出的制品与 `dist/.deploy/nginx/<entryName>.conf`
 - Nginx static root、location 和 API upstream
 - `index.html`、`version.json`、hash assets 的缓存规则
 - history fallback 与 API 代理检查命令
@@ -20,5 +22,6 @@
 - 当前 release ID
 - 上一完整 `dist/` 制品及回滚方法
 
-发布平台负责将完整 `dist/` 部署到 Nginx 静态目录。静态文件就位后执行
-`bash scripts/deploy.sh`，脚本只包含 Nginx 配置检查和 reload 命令。
+发布由 `bash scripts/deploy.sh release --artifact <tar.gz>` 完成：解包到 `appRoot/releases/`，
+切 `current` 软链，健康检查通过后 reload。Nginx 配置一次性放置并 include，不随版本变化；
+`dist/.deploy/nginx/<entryName>.conf` 是渲染好的交接物，可直接落到 `/etc/nginx/app.d/`。

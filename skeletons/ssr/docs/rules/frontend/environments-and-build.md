@@ -37,6 +37,7 @@
 ## 4. 启动必须加载并校验 env(fail-fast)
 
 - 禁止缺少明确配置来源就直接启动:dev / build 经 `config/env/.env.<env>` 加载;生产 start 仅使用 PM2、部署平台或 secret manager 注入的进程环境,不依赖未随产物发布的 `config/env/.env.prod`。
+- 部署平台在部署阶段读不到构建期变量时（如云效主机部署），由 `build.sh` 按 `config/deploy/runtime-env.keys` 把运行时变量固化进制品，`deploy.sh` 注入后再启动进程；secret 类变量需显式允许或部署时覆盖。
 - 服务端启动做 runtime validation(Zod / envalid 等),缺关键 key **启动即失败**,不在请求中途才发现;
   SSR 的配置读取与校验细则见变体补段。客户端 public config 单独 schema。
 
@@ -118,7 +119,10 @@ git rm --cached config/env/.env.dev config/env/.env.prod config/env/.env.test
   `.next/static`、`public`、`config/deploy/ecosystem.config.cjs`（打包后落到 dist 根）与根目录 `deploy.sh`；
   `config/env/.env.*` 不进入发布包,
   构建和运行环境变量均由云效、PM2 或平台注入。
-- 流水线负责把发布包解压到目标目录，再执行 `bash deploy.sh`。部署脚本统一完成日志目录创建、
+- 云效主机部署阶段读不到流水线变量：运行时配置由 `build.sh` 按 `config/deploy/runtime-env.keys`
+  在打包节点收集进 `dist/.runtime-env`，`deploy.sh` 注入后移到 `appRoot/shared/env/<release-id>.env`；
+  secret 类变量需要显式 `--include-secret-keys`，或部署时由 secret manager 覆盖。
+- 流水线负责把发布包解压到目标目录，再执行 `bash scripts/deploy.sh release --artifact ...`。部署脚本统一完成日志目录创建、
   PM2 `startOrReload` 和健康探测；探测成功后执行 `pm2 save`。
 - 部署脚本不得执行 Nginx reload，不得固定服务器发布路径，也不得在每次发布前默认 `pm2 delete`。
 

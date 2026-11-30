@@ -8,16 +8,15 @@
 # 构建机：产出不可变 tar.gz
 bash scripts/build.sh --env prod --artifact ./ssr-<release>.tar.gz --release-id <release-id>
 
-# 部署机：解包、切软链、PM2 reload、健康检查
-APP_ROOT=/opt/<project-id> bash scripts/deploy.sh release \
-  --artifact ./ssr-<release>.tar.gz --release-id <release-id> \
+# 部署机：解包、切 current、PM2 reload、健康检查
+bash scripts/deploy.sh release --artifact ./ssr-<release>.tar.gz \
   --health-url http://127.0.0.1:<port>/<project-id>-api/health
 
-# 回滚
-APP_ROOT=/opt/<project-id> bash scripts/deploy.sh rollback
+# 回滚（默认回到 releases.log 里 current 的上一版）
+bash scripts/deploy.sh rollback --health-url http://127.0.0.1:<port>/<project-id>-api/health
 ```
 
-发布根目录由 `--app-root`/`APP_ROOT` 指定；不需要 `rsync`。服务器不允许软链时见
+发布根目录、实例键和 upstream 来自 `config/deploy/release.json`；`--app-root` 只用于临时覆盖。不需要 `rsync`。服务器不允许软链时见
 [`no-symlink-release.md`](./no-symlink-release.md)。解压后的 `dist/deploy.sh` 仍保留旧的单目录 PM2 模式，兼容历史流水线。
 SSR 骨架固定 BFF-only：发布只需要 Next standalone 进程，数据库 migration、worker 和 scheduler 由配套
 Java 后端仓库负责。
@@ -65,7 +64,9 @@ ecosystem.config.cjs
 deploy.sh
 ```
 
-发布包不包含 `.env.*`。生产环境变量由平台、PM2 或 secret manager 注入。
+发布包不包含 `.env.*`。云效部署阶段读不到流水线变量，因此运行时配置由 `build.sh` 按
+`config/deploy/runtime-env.keys` 收集进 `dist/.runtime-env`，`deploy.sh` 注入后移到
+`appRoot/shared/env/<release-id>.env`；secret 类变量需要显式 `--include-secret-keys` 或部署时另行覆盖。
 
 ## Release ID 与自动刷新
 

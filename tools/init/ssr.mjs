@@ -163,6 +163,10 @@ backgroundWorker: disabled
 messageQueue: disabled
 scheduledJobs: disabled`,
     bffPrefix: `/${projectId}-api`,
+    entryName: projectId,
+    appRoot: `/opt/${projectId}`,
+    appUpstream: 'http://127.0.0.1:3001',
+    publicHost: 'app.example.com',
     logDirectory: `/data/logs/${appName}`,
     versionChannel: `${projectId}-frontend-version`,
     versionStorageKey: `${projectId}:last-refreshed-version`,
@@ -270,6 +274,7 @@ function buildProjectBinding(values) {
 - Next BFF prefix: \`${values.bffPrefix}\`
 - PM2 app name: \`${values.appName}\`
 - Log directory: \`${values.logDirectory}\`
+- Release root: \`${values.appRoot}\`
 - OpenAPI / Prism entry: \`mock/openapi.yaml\`
 - Paired Java backend repository: \`${values.backendRoot}\`
 - Delivery document root: \`${values.deliveryDocRoot}\`
@@ -318,6 +323,8 @@ function buildProjectNaming(values) {
 - CSRF cookie: \`${values.projectSnake}_csrf\`
 - BFF URL: \`${values.bffPrefix}\`
 - Log directory: \`${values.logDirectory}\`
+- Release root: \`${values.appRoot}\`
+- App upstream: \`${values.appUpstream}\`
 - SEO site name: \`${values.appName}\`
 
 ## Backend Capabilities
@@ -503,6 +510,28 @@ function updateProjectDocuments(values, dryRun) {
   applyFileUpdate('.agents/ssr-project.md', buildProjectBinding(values), dryRun, changedFiles);
   applyFileUpdate('docs/rules/shared/project-naming.md', buildProjectNaming(values), dryRun, changedFiles);
   applyFileUpdate('docs/decisions/adr-000-ssr-project-baseline.md', buildProjectAdr(values), dryRun, changedFiles);
+
+  const releaseConfigPath = 'config/deploy/release.json';
+  writeFileSync(
+    join(ROOT_DIRECTORY, releaseConfigPath),
+    `${JSON.stringify(
+      {
+        schemaVersion: 1,
+        variant: 'ssr',
+        projectId: values.projectId,
+        appName: values.appName,
+        entryName: values.entryName,
+        releaseModel: 'symlink',
+        appRoot: values.appRoot,
+        bffPrefix: values.bffPrefix,
+        appUpstream: values.appUpstream,
+        publicHost: values.publicHost,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  changedFiles.push(releaseConfigPath);
 
   return changedFiles;
 }

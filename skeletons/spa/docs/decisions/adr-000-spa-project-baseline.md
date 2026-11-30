@@ -18,8 +18,9 @@ OpenAPI/Prism 和 Vitest。
 应用使用 history 路由。构建期 base path、React Router basename 和 Nginx location 必须使用
 同一项目路径。
 
-生产制品由 Vite 直接输出到 `dist/`，由 Nginx 托管静态文件并提供 history fallback。
-发布平台负责部署完整 `dist/`，`deploy.sh` 只负责校验 Nginx 配置并执行 reload。
+生产制品由 Vite 直接输出到 `dist/`。发布采用固定槽位 + 软链：`/var/www/<project-id>` 指向
+`/srv/<project-id>/current`，`current` 指向不可变的 `releases/<release-id>`；发布只切换 `current`，
+Nginx 配置保持静态并提供 history fallback。
 
 ## 原因
 

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "variant": "spa",
+  "projectId": "spa-app",
+  "appName": "spa-app-web",
+  "basePath": "/spa-app/",
+  "entryName": "spa-app",
+  "releaseModel": "symlink",
+  "webRoot": "/var/www",
+  "appRoot": "/srv/spa-app",
+  "apiUpstream": "http://127.0.0.1:8080",
+  "publicHost": "app.example.com"
+}

@@ -1,0 +1,8 @@
+# 运行时环境变量声明。SPA 的公开配置全部在构建期烘焙进 bundle，
+# 默认不需要随制品传递运行时变量；确有需要时按下面格式追加：
+#
+#   KEY=config|secret，后缀 ? 表示必需。
+#   config 类总是写入 dist/.runtime-env；secret 类需要 build.sh --include-secret-keys。
+#
+# 示例：
+#   PUBLIC_RUNTIME_FLAG=config

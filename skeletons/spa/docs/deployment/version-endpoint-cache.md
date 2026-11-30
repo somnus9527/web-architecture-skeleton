@@ -133,7 +133,7 @@ aliyun cdn RefreshObjectCaches \
 
 ```bash
 CDN_PURGE_CMD='aliyun cdn RefreshObjectCaches --ObjectPath "$HEALTH_URL" --ObjectType File' \
-APP_ROOT=/var/www/<app> bash scripts/deploy.sh release ...
+bash scripts/deploy.sh release ...
 ```
 
 `CDN_PURGE_CMD` 会拿到 `RELEASE_ID`、`APP_ROOT`、`HEALTH_URL` 环境变量；失败会让部署脚本返回非 0，提醒流水线重试或人工处理。

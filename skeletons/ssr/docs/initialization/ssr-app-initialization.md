@@ -56,6 +56,6 @@ pnpm check
 pnpm mock:check
 pnpm test
 pnpm build
-pnpm build:dist:prod
+bash scripts/build.sh --env prod --include-secret-keys
 bash -n scripts/deploy.sh
 ```

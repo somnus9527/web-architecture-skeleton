@@ -106,7 +106,8 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 3. 在 `config/policy/sri-allowlist.json` 登记 `url` / `integrity` / `reason` / `owner` / `expiresAt`；外链必须有复核期限。
 4. 标签写全：`<script src="..." integrity="sha384-..." crossorigin="anonymous">`，`integrity` 与清单逐字一致；
    样式表同理 `<link rel="stylesheet" href="..." integrity="..." crossorigin="anonymous">`。
-5. CSP 放行该源：SPA 改 `nginx.example.conf` 的 `script-src`，SSR 改 `buildContentSecurityPolicy()`；
+5. CSP 放行该源：SPA 改 `docs/deployment/nginx.example.conf` 的 `script-src`（由
+   `render-nginx.mjs` 渲染后进制品），SSR 改 `buildContentSecurityPolicy()`；
    同时确认 CDN 返回 `Access-Control-Allow-Origin`，否则 `crossorigin` 拿不到响应体，SRI 必然失败。
 6. 升级 SDK 时 URL、integrity、CSP 三处一起改；漏一处门禁就会拦下。
 

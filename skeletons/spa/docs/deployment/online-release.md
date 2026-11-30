@@ -8,16 +8,22 @@
 # 构建机：产出不可变 tar.gz
 bash scripts/build.sh --env prod --artifact ./spa-<release>.tar.gz --release-id <release-id>
 
-# 部署机：解包、切软链、健康检查、reload
-APP_ROOT=/var/www/<project-id> bash scripts/deploy.sh release \
-  --artifact ./spa-<release>.tar.gz --release-id <release-id> \
-  --health-url https://<public-host>/<project-id>/version.json
+# 部署机：解包、切 current、健康检查、reload
+bash scripts/deploy.sh release --artifact ./spa-<release>.tar.gz \
+  --health-url http://127.0.0.1/<project-id>/version.json
 
-# 回滚
-APP_ROOT=/var/www/<project-id> bash scripts/deploy.sh rollback
+# 回滚（默认回到 releases.log 里 current 的上一版）
+bash scripts/deploy.sh rollback --health-url http://127.0.0.1/<project-id>/version.json
+
+# 云效主机部署没有仓库 checkout 时，用制品里的 .deploy/ 执行
+tar -xzf package.tgz -C /tmp/release
+bash /tmp/release/.deploy/deploy.sh release \
+  --release-config /tmp/release/.deploy/release.json \
+  --artifact package.tgz
 ```
 
-发布根目录由 `--app-root`/`APP_ROOT` 指定；不需要 `rsync`。服务器不允许软链时见
+发布根目录、入口槽位和 web root 来自 `config/deploy/release.json`；`--app-root`/`--entry-name`
+只用于临时覆盖。不需要 `rsync`。服务器不允许软链时见
 [`no-symlink-release.md`](./no-symlink-release.md)。
 
 ## 服务器工具链安装
@@ -47,20 +53,23 @@ bash scripts/install-toolchain.sh --check  # 只校验（发布前或排查时�
 CI/CD 获取源码
   -> pnpm install --frozen-lockfile
   -> bash scripts/build.sh --env prod --artifact <tar.gz> --release-id <id>
-  -> bash scripts/deploy.sh release --app-root <dir> --artifact <tar.gz> --release-id <id>
-  -> 解包、切 current、健康检查、nginx -t && reload
+  -> bash scripts/deploy.sh release --artifact <tar.gz>
+  -> 解包、校验、切 current、健康检查、nginx -t && reload
 ```
 
-`dist/` 是 Vite 直接生成的静态产物：
+`dist/` 是 Vite 直接生成的静态产物，另外包含交接用的 nginx 配置与制品元数据：
 
 ```text
 dist/
   assets/
   index.html
   version.json
+  .deploy/nginx/<entry-name>.conf
+  build-meta.json
+  SHA256SUMS
 ```
 
-`build.sh` 只做门禁、构建、校验和打包；`deploy.sh` 负责部署与回滚，不把运行脚本复制进 `dist/`，也不启动 Node 静态服务或 PM2。
+`build.sh` 只做门禁、构建、校验、渲染 nginx 交接配置和打包；`deploy.sh` 负责部署与回滚，不启动 Node 静态服务或 PM2。
 
 ## 构建契约
 
@@ -97,13 +106,12 @@ pnpm build:prod
 发布机执行：
 
 ```bash
-APP_ROOT=/var/www/<project-id> bash scripts/deploy.sh release \
-  --artifact ./spa-<release>.tar.gz --release-id <release-id> \
-  --health-url https://<public-host>/<project-id>/version.json
+bash scripts/deploy.sh release --artifact ./spa-<release>.tar.gz \
+  --health-url http://127.0.0.1/<project-id>/version.json
 ```
 
-`deploy.sh` 完成解包、校验、切 `current`、健康检查和 Nginx reload；`--no-reload` 可把 reload 交给运维。
-回滚使用 `bash scripts/deploy.sh rollback --app-root <dir>`，不需要重新构建。
+`deploy.sh` 完成解包、校验、切 `current`、健康检查和 Nginx reload；健康检查会比对 `version.json` 的 `releaseId`。`--no-reload` 可把 reload 交给运维。
+回滚直接执行 `bash scripts/deploy.sh rollback`，默认取 `releases.log` 里 current 的上一版，不需要重新构建。
 
 ## Nginx 契约
 
@@ -115,7 +123,9 @@ Nginx 负责：
 - 禁止缓存 `index.html` 和 `version.json`
 - 对 `assets/**` 设置一年 immutable 缓存
 
-`VITE_APP_BASE_PATH`、React Router basename 和 Nginx location 必须一致。
+`VITE_APP_BASE_PATH`、React Router basename 和 Nginx location 必须一致。Nginx `root` 指向
+`config/deploy/release.json` 的 `webRoot`，入口软链 `<webRoot>/<entryName>` 指向 `appRoot/current`；
+`appRoot` 不在 web root 内，历史 release 和运行时 env 不会被公网读到。
 
 ## 发布后检查
 

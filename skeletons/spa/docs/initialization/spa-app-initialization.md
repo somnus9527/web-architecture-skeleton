@@ -17,7 +17,8 @@
 ## 2. 确认部署边界
 
 - [ ] 同步 `VITE_APP_BASE_PATH`、Nginx location 与 React Router basename
-- [ ] 确认发布平台将完整 `dist/` 部署到 Nginx 静态目录
+- [ ] 确认 `config/deploy/release.json` 的 `entryName`、`appRoot`、`webRoot`、`apiUpstream`
+      与服务器实际槽位一致；发布由 `deploy.sh` 切 `current`，不是整包覆盖
 - [ ] 确认发布用户有权限 reload Nginx
 - [ ] 确认 API proxy path 与后端 upstream
 

@@ -26,16 +26,16 @@
 ### SPA
 
 ```bash
-APP_ROOT=/var/www/<app> bash scripts/deploy.sh rollback \
-  --health-url https://<host>/<base>/version.json
+bash scripts/deploy.sh rollback \
+  --health-url http://127.0.0.1/<entry>/version.json
 ```
 
 指定版本：
 
 ```bash
-APP_ROOT=/var/www/<app> bash scripts/deploy.sh rollback \
+bash scripts/deploy.sh rollback \
   --to <release-id> \
-  --health-url https://<host>/<base>/version.json
+  --health-url http://127.0.0.1/<entry>/version.json
 ```
 
 脚本会：切 `current` → 健康检查 → `nginx -t && nginx -s reload`。失败会自动切回。
@@ -43,7 +43,7 @@ APP_ROOT=/var/www/<app> bash scripts/deploy.sh rollback \
 ### SSR
 
 ```bash
-APP_ROOT=/opt/<app> bash scripts/deploy.sh rollback \
+bash scripts/deploy.sh rollback \
   --health-url http://127.0.0.1:<port>/<project>-api/health
 ```
 
@@ -54,7 +54,7 @@ APP_ROOT=/opt/<app> bash scripts/deploy.sh rollback \
 ### 2.1 软链 SPA/SSR
 
 ```bash
-APP_ROOT=/var/www/<app>          # SSR 换成 /opt/<app>
+APP_ROOT=/srv/<app>              # SSR 换成 /opt/<app>
 cd "$APP_ROOT"
 
 # 1. 看当前和上一版
@@ -91,7 +91,7 @@ ln -sfn releases/<target-id> current
 ### 2.2 无软链 SPA：固定目录入口恢复
 
 ```bash
-APP_ROOT=/var/www/<app>
+APP_ROOT=/var/www/<app>          # 扁平模型，不是软链模型的 /srv
 cd "$APP_ROOT"
 
 cp -a .release/previous/index.html index.html
@@ -134,10 +134,10 @@ curl -fsS http://127.0.0.1:<port>/<project>-api/health
 
 ```bash
 date -u
-readlink -f /var/www/<app>/current      # SSR: /opt/<app>/current
-readlink -f /var/www/<app>/previous
-ls -lt /var/www/<app>/releases | head
-df -h /var/www
+readlink -f /srv/<app>/current          # SSR: /opt/<app>/current
+readlink -f /srv/<app>/previous
+ls -lt /srv/<app>/releases | head
+df -h /srv
 curl -I https://<host>/<base>/version.json
 ```
 
@@ -151,7 +151,7 @@ curl -I https://<host>/<base>/version.json
 ## 4. 回滚后检查
 
 ```bash
-readlink -f /var/www/<app>/current
+readlink -f /srv/<app>/current
 curl -fsS https://<host>/<base>/version.json
 curl -I https://<host>/<base>/
 # SSR
@@ -192,8 +192,8 @@ tail -n 100 /data/logs/<app>-web/<app>-web-error.log
 
 | 你的部署方式               | 服务器回滚命令                                                                |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| 软链 SPA                   | `APP_ROOT=/var/www/<app> bash scripts/deploy.sh rollback --health-url ...`    |
-| 软链 SSR                   | `APP_ROOT=/opt/<app> bash scripts/deploy.sh rollback --health-url ...`        |
+| 软链 SPA                   | `bash scripts/deploy.sh rollback --health-url http://127.0.0.1/<entry>/version.json` |
+| 软链 SSR                   | `bash scripts/deploy.sh rollback --health-url http://127.0.0.1:<port>/<entry>-api/health` |
 | 无软链 SPA 固定入口        | 恢复 `.release/previous/index.html` + `version.json`；固定 root 不需要 reload |
 | 无软链 SPA Nginx root 切换 | 恢复 `<app>.conf.previous` → `nginx -t && nginx -s reload`                    |
 | 无软链 SSR 版本目录        | `RELEASE_DIR=<old> pm2 startOrReload ...` → 健康检查 → `pm2 save`             |

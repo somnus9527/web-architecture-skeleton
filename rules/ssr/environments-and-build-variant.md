@@ -43,7 +43,10 @@
   `.next/static`、`public`、`config/deploy/ecosystem.config.cjs`（打包后落到 dist 根）与根目录 `deploy.sh`；
   `config/env/.env.*` 不进入发布包,
   构建和运行环境变量均由云效、PM2 或平台注入。
-- 流水线负责把发布包解压到目标目录，再执行 `bash deploy.sh`。部署脚本统一完成日志目录创建、
+- 云效主机部署阶段读不到流水线变量：运行时配置由 `build.sh` 按 `config/deploy/runtime-env.keys`
+  在打包节点收集进 `dist/.runtime-env`，`deploy.sh` 注入后移到 `appRoot/shared/env/<release-id>.env`；
+  secret 类变量需要显式 `--include-secret-keys`，或部署时由 secret manager 覆盖。
+- 流水线负责把发布包解压到目标目录，再执行 `bash scripts/deploy.sh release --artifact ...`。部署脚本统一完成日志目录创建、
   PM2 `startOrReload` 和健康探测；探测成功后执行 `pm2 save`。
 - 部署脚本不得执行 Nginx reload，不得固定服务器发布路径，也不得在每次发布前默认 `pm2 delete`。
 
