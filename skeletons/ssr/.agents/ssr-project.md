@@ -10,7 +10,7 @@
 | Package name          | `ssr-app-web`              |
 | Auth cookie           | `ssr_app_auth`             |
 | Locale cookie         | `ssr_app_locale`           |
-| Next BFF prefix       | `/ssr-api`             |
+| Next BFF prefix       | `/ssr-api`                 |
 | PM2 app name          | `ssr-app-web`              |
 | Log directory         | `/data/logs/ssr-app-web`   |
 | OpenAPI / Prism entry | `mock/openapi.yaml`        |

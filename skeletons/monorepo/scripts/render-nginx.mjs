@@ -135,7 +135,8 @@ function validateReleaseConfig(config) {
       if (
         upstreamPath !== undefined &&
         upstreamPath !== null &&
-        (typeof upstreamPath !== 'string' || (upstreamPath !== '' && (!upstreamPath.startsWith('/') || upstreamPath.endsWith('/'))))
+        (typeof upstreamPath !== 'string' ||
+          (upstreamPath !== '' && (!upstreamPath.startsWith('/') || upstreamPath.endsWith('/'))))
       ) {
         errors.push('apiUpstreamPath 必须是空串或 /<path> 形式（不以 / 结尾）。');
       }

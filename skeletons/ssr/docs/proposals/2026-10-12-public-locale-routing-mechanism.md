@@ -33,7 +33,7 @@
 
 ## 机制选型
 
-**采用：真实路由段 `src/app/[locale]/**` + proxy 只做「根路径 308」与「受控 locale 头」。**
+采用：**真实路由段** `src/app/[locale]/**` + proxy 只做「根路径 308」与「受控 locale 头」。
 
 否决「受控 rewrite 到无前缀目录」：实测 `/zh` 会二次进入 proxy 且第二次 pathname 变成 `/`（路径分叉），
 `usePathname()` 首屏 `/`、客户端 `/zh`，抛 `Hydration failed`。真实路由段无此问题。
@@ -156,9 +156,9 @@ noindex 边界、BFF / gateway / adapter / service 全部不变。实际变化�
 | `GET /fr`、`/zh-cn`、`/zh-CN/login`、`/zh-CN/whatever` | 404                                                                                    |
 | `GET /login`                                           | 200，无前缀，`<meta name="robots" content="noindex">`，语言随 cookie/`Accept-Language` |
 | `GET /showcase-console`（无 session）                  | 307 → `/login`                                                                         |
-| `GET /ssr-api/health`                              | 200                                                                                    |
+| `GET /ssr-api/health`                                  | 200                                                                                    |
 | `GET /sitemap.xml`                                     | 2 条 URL，每条带 3 个 alternates                                                       |
-| `GET /robots.txt`                                      | 屏蔽 `/login`、`/showcase-console`、`/ssr-api/`，无语言前缀屏蔽                    |
+| `GET /robots.txt`                                      | 屏蔽 `/login`、`/showcase-console`、`/ssr-api/`，无语言前缀屏蔽                        |
 | `cookie: ssr_app_locale=en-US` + `GET /zh-CN`          | 仍为中文（URL 优先）                                                                   |
 | `Accept-Language: zh-CN` + `GET /`                     | 仍 308 → `/en-US`（不依赖 header）                                                     |
 | 公开页切换                                             | URL 变化且语言正确，无 hydration warning，cookie 同步写入                              |
@@ -172,7 +172,6 @@ noindex 边界、BFF / gateway / adapter / service 全部不变。实际变化�
   `experimental.globalNotFound` + `src/app/global-not-found.tsx`」**。**⚠️ 该组合已于同日第三次修订改为
   「proxy 拒绝非法前缀 + 根级 `src/app/not-found.tsx`」：下文涉及 `global-not-found` 的措辞均已作废，
   仍有效的是「proxy 必须把非法前缀改写成路由层 404」这条结论**。排查结论（Next 16.2 实测）：
-
   1. **`dynamicParams = false` 在这条路由上不起作用**。`/[locale]` 因根 layout 读取请求上下文而是动态路由，
      Next 不为它产出静态路径 / fallback 表，于是 `/fr` 直接渲染公开首页并返回 **200**（语言退化成 cookie /
      浏览器语言）；把 `dynamicParams` 放在 layout 或 page 上都不生效，dev 与 production 行为还不一致。
