@@ -120,7 +120,7 @@ CI 用 `node-version-file: .nvmrc` 与 `pnpm/action-setup` 的 `package_json_fil
 
 ```bash
 node tools/materialize.mjs && git diff --exit-code   # 物化产物与源一致
-node tools/check-source-format.mjs                   # 源文件（tools/、rules/、docs/ 等）符合 prettier 格式
+node tools/check-source-format.mjs                   # 源文件（tools/、rules/、docs/ 等）与四个变体符合 prettier 格式
 node tools/check-doc-links.mjs                       # 文档不引用仓库外/不存在的文件
 node tools/check-toolchain.mjs                       # Node/pnpm 版本与 Action 运行时一致
 node tools/check-init-smoke.mjs                      # 四个变体能初始化且通过门禁自检

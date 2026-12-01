@@ -7,8 +7,14 @@
  * `docs/rules/`，`shared-assets/` 物化成源码。源文件格式不对时，四个变体的
  * format:check 要等物化 + 推送后才在 CI 里报错，反馈慢且归因绕。
  *
- * 因此这里在源侧直接跑一遍 prettier，范围是「会进交付物或不进任何变体门禁」的目录，
- * 骨架目录交给各变体自己的 format:check，不重复检查。
+ * 因此这里在源侧跑两段 prettier：
+ *   1. 仓库根的源目录（`TARGETS`），覆盖会进交付物、但不进任何变体门禁的文件；
+ *   2. 四个变体目录内部的 `prettier --check .`，覆盖只会在 CI 质量矩阵里才暴露的问题。
+ *
+ * 第 2 段不能改成在仓库根扫 `skeletons/`：prettier 按 cwd 读 `.gitignore` 与
+ * `.prettierignore`，变体里的生成物（`test-results/`、`THIRD_PARTY_NOTICES.md`、
+ * `docs/error-codes.md`、`next-env.d.ts`）只有变体自己的忽略规则能排除，根级扫描会把它们
+ * 误报成格式问题。进目录跑同时保证各变体的 `.prettierrc.json` 生效。
  *
  * prettier 版本不在这里另写一份：取 `skeletons/spa/pnpm-lock.yaml` 里解析出的版本，
  * 并校验四个变体的 `devDependencies.prettier` 声明一致。本机有装好的 prettier 就直接用，
@@ -125,6 +131,27 @@ function resolveRunner(version) {
   return { command: 'pnpm', prefix: ['dlx', `prettier@${version}`] };
 }
 
+/**
+ * 逐个变体目录跑 prettier，让各变体自己的忽略规则与配置生效。
+ *
+ * @param {{ command: string, prefix: string[] }} runner - prettier 命令。
+ * @param {string} flag - `--check` 或 `--write`。
+ * @returns {string[]} 未通过的变体名。
+ */
+function checkVariantFormats(runner, flag) {
+  const failedVariants = [];
+
+  for (const variant of listSkeletons()) {
+    const cwd = join(ROOT, SKELETON_ROOT, variant);
+    const result = spawnSync(runner.command, [...runner.prefix, flag, '.'], { cwd, stdio: 'inherit' });
+    if (result.error || result.status !== 0) {
+      failedVariants.push(variant);
+    }
+  }
+
+  return failedVariants;
+}
+
 const write = process.argv.includes('--write');
 const version = resolvePrettierVersion();
 checkDeclaredRanges();
@@ -136,19 +163,32 @@ if (failures.length > 0) {
   }
   process.exitCode = 1;
 } else {
-  const { command, prefix } = resolveRunner(version);
-  const args = [...prefix, write ? '--write' : '--check', ...TARGETS];
-  const result = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit' });
+  const runner = resolveRunner(version);
+  const flag = write ? '--write' : '--check';
+  const variants = listSkeletons();
+  const rootResult = spawnSync(runner.command, [...runner.prefix, flag, ...TARGETS], { cwd: ROOT, stdio: 'inherit' });
 
-  if (result.error) {
-    process.stderr.write(`源侧格式检查失败：无法执行 ${command}（${result.error.message}）。\n`);
+  if (rootResult.error) {
+    process.stderr.write(`源侧格式检查失败：无法执行 ${runner.command}（${rootResult.error.message}）。\n`);
     process.exitCode = 1;
-  } else if (result.status !== 0) {
-    process.stderr.write(
-      `\n源侧格式检查未通过（prettier ${version}）。修复：node tools/check-source-format.mjs --write\n`,
-    );
-    process.exitCode = result.status ?? 1;
   } else {
-    process.stdout.write(`源侧格式检查通过（prettier ${version}，${TARGETS.length} 个路径）。\n`);
+    const failedVariants = checkVariantFormats(runner, flag);
+
+    if (rootResult.status !== 0) {
+      process.stderr.write(
+        `\n源侧格式检查未通过（prettier ${version}）。修复：node tools/check-source-format.mjs --write\n`,
+      );
+      process.exitCode = rootResult.status ?? 1;
+    } else if (failedVariants.length > 0) {
+      process.stderr.write(
+        `\n变体格式检查未通过（prettier ${version}）：${failedVariants.join('、')}。` +
+          '修复：node tools/check-source-format.mjs --write\n',
+      );
+      process.exitCode = 1;
+    } else {
+      process.stdout.write(
+        `源侧格式检查通过（prettier ${version}，${TARGETS.length} 个源路径 + ${variants.length} 个变体）。\n`,
+      );
+    }
   }
 }

@@ -14,7 +14,7 @@
 | Log file          | `<project-id>-web.log`（stdout/stderr 合并 JSONL） |
 | Env source        | 平台变量组 / secret manager / PM2                  |
 | Log rotation      | `<platform-or-logrotate-policy>`                   |
-| Health endpoint   | `/ssr-api/health`                         |
+| Health endpoint   | `/ssr-api/health`                                  |
 | Release identity  | Git SHA + UTC build time                           |
 | Paired backend    | `<backend-root>` 或 `N/A`                          |
 | PM2 save gate     | `<health-only-or-full-smoke>`                      |
