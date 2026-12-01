@@ -144,7 +144,7 @@ feature service。路由保持薄层，业务状态与副作用放在 feature ho
 
 - 协作入口：[`AGENTS.md`](./AGENTS.md)
 - SPA 基线：[`docs/rules/frontend/spa-project-baseline.md`](./docs/rules/frontend/spa-project-baseline.md)
-- 初始化清单：[`docs/initialization/spa-app-initialization.md`](./docs/initialization/spa-app-initialization.md)
+- 初始化清单：[`docs/initialization/spa-project-initialization.md`](./docs/initialization/spa-project-initialization.md)
 - 构建发布：[`docs/deployment/online-release.md`](./docs/deployment/online-release.md)
 - 发布刷新：[`docs/rules/frontend/frontend-release-refresh.md`](./docs/rules/frontend/frontend-release-refresh.md)
 - 验证清单：[`docs/rules/frontend/spa-verification.md`](./docs/rules/frontend/spa-verification.md)

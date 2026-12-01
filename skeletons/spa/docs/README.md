@@ -22,5 +22,5 @@
 - 项目说明：[`../README.md`](../README.md)
 - AI 协作：[`../AGENTS.md`](../AGENTS.md)
 - 项目命名：[`rules/shared/project-naming.md`](./rules/shared/project-naming.md)
-- SPA 初始化：[`initialization/spa-app-initialization.md`](./initialization/spa-app-initialization.md)
+- SPA 初始化：[`initialization/spa-project-initialization.md`](./initialization/spa-project-initialization.md)
 - 线上发布：[`deployment/online-release.md`](./deployment/online-release.md)

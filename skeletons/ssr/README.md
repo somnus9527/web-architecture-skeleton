@@ -43,7 +43,7 @@ BFF prefix          = /<project-id>-api
 log directory       = /data/logs/<project-id>-web
 ```
 
-`ssr-app`、`ssr-app-web`、`ssr_app_auth` 和 `/ssr-app-api` 只是本骨架的占位值，正式应用不得直接沿用。
+`ssr-app`、`ssr-app-web`、`ssr_app_auth` 和 `/ssr-api` 只是本骨架的占位值，正式应用不得直接沿用。
 
 ## 项目绑定
 
@@ -166,7 +166,7 @@ reload 获取同一版本的 HTML、RSC、JS 和 CSS。development 模式不挂�
 
 - 协作入口：[`AGENTS.md`](./AGENTS.md)
 - 项目变量：[`docs/rules/shared/project-naming.md`](./docs/rules/shared/project-naming.md)
-- SSR 初始化：[`docs/initialization/ssr-app-initialization.md`](./docs/initialization/ssr-app-initialization.md)
+- SSR 初始化：[`docs/initialization/ssr-project-initialization.md`](./docs/initialization/ssr-project-initialization.md)
 - SSR 规则：[`docs/rules/frontend/ssr-frontend-architecture.md`](./docs/rules/frontend/ssr-frontend-architecture.md)
 - 共享规则：[`docs/rules/shared/`](./docs/rules/shared/)
 - 部署发布：[`docs/deployment/online-release.md`](./docs/deployment/online-release.md)

@@ -11,7 +11,7 @@
 - 新应用复制后，必须先完成 `docs/rules/shared/project-naming.md` 的项目变量绑定。
 - 未完成项目变量绑定，不得开始业务功能开发或接入真实后端。
 - Next.js 16 使用 `src/proxy.ts`；不得新增 `middleware.ts`。
-- BFF Route Handler 默认使用 `/<project-id>-api/**`，不得直接占用 `/api/**`。
+- BFF Route Handler 固定使用 `/ssr-api/**`：前缀不随项目 ID 变化，避免与后端服务占用的 `/api/**` 冲突。
 - 所有 Web 数据流统一为 `bff/routes|actions -> services -> gateway -> backend / Prism -> adapter`。
 - `gateway` 是唯一 HTTP 出站边界，`adapter` 是 DTO 到 view model 的唯一映射边界。
 - Client Component 不消费 raw DTO，不读取服务端环境变量，不导入 server-only BFF 运行时。
@@ -19,7 +19,7 @@
 - interface 使用 `I` 前缀；type alias 使用语义化 PascalCase；状态联合类型使用业务名。
 - 所有用户可见文案进入 `src/locale/**`；错误处理必须可观测，不得静默吞错。
 - 构建、发布和验证统一使用 pnpm；不得重新引入 `package-lock.json`。
-- 当前骨架的 `ssr-app`、`ssr-app-web`、`ssr_app_auth` 和 `/ssr-app-api` 都是待替换占位值。
+- 当前骨架的 `ssr-app`、`ssr-app-web`、`ssr_app_auth` 是待替换占位值；`/ssr-api` 是固定前缀，不参与替换。
 
 ## Routing
 
@@ -42,7 +42,7 @@
 
 - 项目变量：[`docs/rules/shared/project-naming.md`](./docs/rules/shared/project-naming.md)
 - 规范来源：`.agents/architecture-source.json`
-- 初始化清单：[`docs/initialization/ssr-app-initialization.md`](./docs/initialization/ssr-app-initialization.md)
+- 初始化清单：[`docs/initialization/ssr-project-initialization.md`](./docs/initialization/ssr-project-initialization.md)
 - SSR 架构：[`docs/rules/frontend/ssr-frontend-architecture.md`](./docs/rules/frontend/ssr-frontend-architecture.md)
 - 路由与 RSC：[`docs/rules/frontend/ssr-routing-and-rsc.md`](./docs/rules/frontend/ssr-routing-and-rsc.md)
 - BFF 边界：[`docs/rules/frontend/ssr-bff-boundaries.md`](./docs/rules/frontend/ssr-bff-boundaries.md)

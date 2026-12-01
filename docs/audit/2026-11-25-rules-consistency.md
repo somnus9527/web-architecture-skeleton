@@ -81,7 +81,7 @@
 
 ### P1-10 SSR 文档否认 locale route，但公开页骨架就是 `[locale]`
 
-- 证据：`skeletons/ssr/README.md:13`「cookie 模式 i18n，不使用 locale route」；`skeletons/ssr/docs/initialization/ssr-app-initialization.md:31`「默认不使用 locale route」；`rules/ssr/ssr-frontend-architecture.md:35` 与 `rules/ssr/ssr-delivery-workflow.md:26` 同口径。
+- 证据：`skeletons/ssr/README.md:13`「cookie 模式 i18n，不使用 locale route」；`skeletons/ssr/docs/initialization/ssr-project-initialization.md:31`「默认不使用 locale route」；`rules/ssr/ssr-frontend-architecture.md:35` 与 `rules/ssr/ssr-delivery-workflow.md:26` 同口径。
 - 反证：`skeletons/ssr/src/app/[locale]/` 真实存在；`skeletons/ssr/docs/decisions/adr-000-ssr-project-baseline.md:15` 明确公开页 `/zh-CN` `/en-US`；`rules/ssr/ssr-i18n.md:7-10` 也写「公开内容区使用 locale route，非公开区不用」。
 - 影响：初始化清单会让新项目删掉公开区 locale 路由，与 SEO 基线、ADR-000 和代码直接冲突。
 - 修法：四处统一为「公开区 locale route + 非公开区 cookie」；`ssr-project-baseline` 保留「默认不由脚手架启用、ADR 批准」的措辞即可。

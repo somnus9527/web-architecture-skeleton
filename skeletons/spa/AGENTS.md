@@ -32,7 +32,7 @@
 - 规范来源：`.agents/architecture-source.json`
 - 验证入口：`.agents/verification.md`
 - SPA 基线：`docs/rules/frontend/spa-project-baseline.md`
-- 初始化清单：`docs/initialization/spa-app-initialization.md`
+- 初始化清单：`docs/initialization/spa-project-initialization.md`
 - 发布说明：`docs/deployment/online-release.md`
 - SPA 验证：`docs/rules/frontend/spa-verification.md`
 - 共享规则：`docs/rules/shared/`
