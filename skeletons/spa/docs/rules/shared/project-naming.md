@@ -1,7 +1,8 @@
 # Project Naming
 
 本文定义新应用复制骨架后的项目身份、目录关系与交付文档根。初始化器接收一个不带 `-web` 的小写
-kebab-case 基础项目名，并要求明确是否有配套后端仓库（`--backend-root` 或 `--no-backend`）。
+kebab-case 基础项目名，单应用一律按纯前端生成；后端关系不在初始化时询问，配套后端在初始化之后
+单独绑定。
 
 初始化参数与占位值按变体不同，见文末补段。
 
@@ -30,7 +31,7 @@ kebab-case 基础项目名，并要求明确是否有配套后端仓库（`--bac
 ## Initialization Checklist
 
 - [ ] `<project-id>` 已由使用者提供
-- [ ] 已通过 `--backend-root` 或 `--no-backend` 明确配套后端关系
+- [ ] 已确认本次初始化按纯前端生成（后端关系在初始化之后单独绑定）
 - [ ] `<frontend-root>`、`<backend-root>`、`<delivery-doc-root>` 已绑定
 - [ ] README、AGENTS 与项目绑定文档已同步
 - [ ] 骨架占位值已按变体补段清理
@@ -43,10 +44,8 @@ kebab-case 基础项目名，并要求明确是否有配套后端仓库（`--bac
 
 ## Project Naming（SPA 变体）
 
-初始化器接收一个不带 `-web` 的小写 kebab-case 基础项目名，并要求明确后端关系：
-
-- 配套后端：`--backend-root <relative-path>`
-- 纯前端：`--no-backend`
+初始化器接收一个不带 `-web` 的小写 kebab-case 基础项目名，单应用一律按纯前端生成；后端关系不在
+初始化时询问，`--no-backend` 由脚手架内部传给 `tools/init/*`，不需要调用方传。
 
 | 变量           | 含义                    | 示例                 |
 | -------------- | ----------------------- | -------------------- |
@@ -96,19 +95,12 @@ rg -n "spa-app|SPA Application" .
 
 ```text
 <frontend-root>     = .
-<backend-root>      = 由 --backend-root 绑定
-<delivery-doc-root> = <backend-root>
-```
-
-派生项目有配套后端时，初始化器将 `<backend-root>` 与 `<delivery-doc-root>` 绑定到
-`--backend-root`。纯前端项目使用 `--no-backend`，生成：
-
-```text
-<backend-root>      = N/A
+<backend-root>      = N/A（初始化按纯前端生成）
 <delivery-doc-root> = .
 ```
 
-配套后端必须使用其仓库自带的初始化技能完成绑定，不得从当前前端仓库引用后端文件。纯前端项目不创建
-空后端仓库，纯后端项目也不创建空前端仓库。
+有配套后端时，后端绑定是初始化之后的独立动作，按后端仓库的规范回填 `<backend-root>` 与
+`<delivery-doc-root>`。配套后端必须使用其仓库自带的初始化技能完成绑定，不得从当前前端仓库引用
+后端文件。纯前端项目不创建空后端仓库，纯后端项目也不创建空前端仓库。
 
 父目录在每个人机器上可以不同，因此规则、文档、脚本和 handoff 中不得写个人绝对路径。

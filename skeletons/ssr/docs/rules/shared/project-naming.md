@@ -1,7 +1,8 @@
 # Project Naming
 
 本文定义新应用复制骨架后的项目身份、目录关系与交付文档根。初始化器接收一个不带 `-web` 的小写
-kebab-case 基础项目名，并要求明确是否有配套后端仓库（`--backend-root` 或 `--no-backend`）。
+kebab-case 基础项目名，单应用一律按纯前端生成；后端关系不在初始化时询问，配套后端在初始化之后
+单独绑定。
 
 初始化参数与占位值按变体不同，见文末补段。
 
@@ -30,7 +31,7 @@ kebab-case 基础项目名，并要求明确是否有配套后端仓库（`--bac
 ## Initialization Checklist
 
 - [ ] `<project-id>` 已由使用者提供
-- [ ] 已通过 `--backend-root` 或 `--no-backend` 明确配套后端关系
+- [ ] 已确认本次初始化按纯前端生成（后端关系在初始化之后单独绑定）
 - [ ] `<frontend-root>`、`<backend-root>`、`<delivery-doc-root>` 已绑定
 - [ ] README、AGENTS 与项目绑定文档已同步
 - [ ] 骨架占位值已按变体补段清理
@@ -85,19 +86,18 @@ rg -n "ssr-app|SSR Application Skeleton" .
 ## Initialization Mode
 
 本骨架固定为 BFF-only：Next.js 承担 Web、SSR 和 BFF，不承担领域、数据库或中间件基础设施，
-不提供 `next-backend` 模式。初始化器只要求明确配套 Java 后端关系：
+不提供 `next-backend` 模式。单应用一律按纯前端生成，后端关系不在初始化时询问（`--no-backend`
+由脚手架内部传给 `tools/init/*`，不需要调用方传）。
 
-- 配套后端：`--backend-root <relative-path>`
-- 无配套后端：`--no-backend`
-
-`<backend-root>` 是交付文档根；没有配套后端时绑定为 `N/A`，`<delivery-doc-root>` 绑定为当前仓库
-`.`。配套后端必须使用其仓库自带的初始化技能完成绑定，不得从当前前端仓库引用后端文件。
+`<backend-root>` 是交付文档根；初始化生成时为 `N/A`，`<delivery-doc-root>` 为当前仓库 `.`。
+有配套 Java 后端时，绑定是初始化之后的独立动作，按后端仓库的规范回填；配套后端必须使用其仓库
+自带的初始化技能完成绑定，不得从当前前端仓库引用后端文件。
 
 ## Initialization Checklist
 
 - [ ] `<project-id>` 已由使用者提供
 - [ ] `<project-name>` 已派生为 `<project-id>-web`
-- [ ] 已通过 `--backend-root` 或 `--no-backend` 明确配套 Java 后端关系
+- [ ] 已确认初始化按纯前端生成（配套 Java 后端在初始化之后单独绑定）
 - [ ] `<project-snake>` 已由 ID 派生
 - [ ] package、service、PM2 名称已同步
 - [ ] auth / locale cookie 名已确认
