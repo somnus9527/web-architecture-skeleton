@@ -45,6 +45,20 @@ const SUPPORTED_TYPES = new Set(['spa', 'ssr', 'rn', 'monorepo']);
 const KEBAB_CASE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 
 /**
+ * 本层接受的布尔开关：出现即为真，不取值。
+ *
+ * 白名单同时用于校验未知参数。`--backend-root` / `--no-backend` 属于 `tools/init/*`，
+ * 由脚手架内部按纯前端拼接，不在这一层暴露，误传时应该报“未知参数”而不是
+ * “需要一个值”。
+ */
+const BOOLEAN_FLAGS = ['dry-run', 'no-install', 'no-git', 'skip-check', 'help'];
+
+/**
+ * 本层接受、且必须取值的参数。
+ */
+const VALUE_FLAGS = ['type', 'name', 'target', 'apps', 'ref', 'repo', 'source', 'contract'];
+
+/**
  * 生成项目的默认分支。`git init` 会受全局 init.defaultBranch 影响，
  * 初始化统一落到 main，避免同一套骨架产出 master/main 两种起点。
  */
@@ -73,9 +87,13 @@ function parseArguments() {
     }
 
     const key = argument.slice(2);
-    if (['dry-run', 'no-install', 'no-git', 'skip-check', 'help'].includes(key)) {
+    if (BOOLEAN_FLAGS.includes(key)) {
       options[key] = true;
       continue;
+    }
+
+    if (!VALUE_FLAGS.includes(key)) {
+      throw new Error(`未知参数：--${key}；可用参数见 --help`);
     }
 
     const value = args[index + 1];
@@ -308,7 +326,9 @@ function main() {
     process.stdout.write(
       '用法：node tools/scaffold.mjs --type <spa|ssr|rn|monorepo> --name <id> [--target <dir>] ' +
         '[--apps spa:web,ssr:site] [--ref <tag>] [--repo <url>] [--source <dir>] [--contract <n>] ' +
-        '[--no-install] [--no-git] [--skip-check] [--dry-run]\n',
+        '[--no-install] [--no-git] [--skip-check] [--dry-run]\n' +
+        '后端关系不在这一层：单应用一律按纯前端生成，--backend-root / --no-backend 是脚手架内部' +
+        '传给 tools/init/* 的参数，不需要也不应该传给脚手架。\n',
     );
     return;
   }

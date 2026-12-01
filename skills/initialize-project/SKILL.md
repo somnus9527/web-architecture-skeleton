@@ -3,7 +3,7 @@ name: initialize-project
 description: 前端应用初始化技能：按 SPA / SSR / RN / monorepo 从骨架仓库生成新项目。用户要新建前端项目、脚手架、初始化骨架、创建 monorepo 或子应用时使用。
 metadata:
   short-description: 从骨架仓库生成前端项目
-  version: 1.3.0
+  version: 1.3.1
   contract: 1
 ---
 
@@ -31,7 +31,8 @@ metadata:
 2. 应用名：kebab-case（如 `supply-chain`）
 3. 目标目录：默认 `./<应用名>`，允许绝对路径
 
-**不问后端关系**：单应用一律按纯前端初始化（`--no-backend`）。后端绑定是初始化之后的独立动作。
+**不问后端关系**：单应用一律按纯前端初始化，调用方不必传后端参数（`--no-backend` 是脚手架
+内部传给 `tools/init/*` 的开关）。后端绑定是初始化之后的独立动作。
 
 ### 3. monorepo
 
@@ -102,6 +103,10 @@ metadata:
    ```
 
    若报「技能契约不匹配」，说明技能已过期，先 `npx skills update` 再重试。
+
+   参数契约：脚手架只接受上面这些参数，外加布尔开关 `--no-install`、`--no-git`、`--skip-check`、
+   `--dry-run`。`--backend-root` / `--no-backend` 属于 `tools/init/*` 层，由脚手架内部拼接，
+   传给脚手架会报「未知参数」，不要传。
 
 5. 脚手架负责：复制、身份绑定、`git init`（默认分支 `main`）、`pnpm install`、按 `config/env/*.example` 生成各环境的
    本地 env（不入库）、`git add`（只暂存不提交，让 `--tracked` 门禁有文件可扫）、`pnpm quality:check`。

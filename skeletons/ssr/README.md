@@ -18,16 +18,18 @@
 
 ## 复制后的第一步
 
-复制本仓库作为新应用后，先使用仓库内的初始化 skill，输入一个不带 `-web` 的小写
-kebab-case 基础项目名：
+复制本仓库作为新应用后，先安装并使用 `initialize-project` 技能，它会先问「单个应用还是 monorepo」：
 
 ```text
-$initialize-ssr-project --no-backend supply-chain
+$initialize-project
 ```
 
+选单应用、类型 SSR，再输入一个不带 `-web` 的小写 kebab-case 基础项目名（如 `supply-chain`）。
+
+单应用一律按纯前端生成，初始化时不问后端关系（`--no-backend` 是脚手架内部参数，不需要传）。
 初始化器会自动追加 `-web`，并同步项目标识、仓库关系、BFF 路由、cookie、PM2、日志和发布刷新标识。
-初始化完成后再开始业务开发或接入真实后端；需要偏离默认值时记录到基线 ADR。
-已有配套 Java 后端时使用 `--backend-root ../<backend-project>`；没有配套仓库时使用 `--no-backend`。
+初始化完成后再开始业务开发或接入真实后端；需要偏离默认值时记录到基线 ADR。配套 Java 后端在
+初始化之后单独绑定，没有配套仓库也不需要创建占位后端仓库。
 
 SSR 骨架固定 BFF-only：Next.js 承担 SSR 与 BFF，但不承担领域、数据库或中间件基础设施。完整规则
 激活范围见 [`docs/rules/README.md`](./docs/rules/README.md)。

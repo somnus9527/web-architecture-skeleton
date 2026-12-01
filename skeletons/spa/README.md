@@ -15,21 +15,22 @@
 
 ## 复制后的第一步
 
-复制骨架后，先使用仓库内的初始化 skill，输入一个不带 `-web` 的小写 kebab-case 基础项目名：
+复制骨架后，先安装并使用 `initialize-project` 技能，它会先问「单个应用还是 monorepo」：
 
 ```text
-$initialize-spa-project --no-backend supply-chain
+$initialize-project
 ```
 
+选单应用、类型 SPA，再输入一个不带 `-web` 的小写 kebab-case 基础项目名（如 `supply-chain`）。
 也可以直接使用自然语言：
 
 ```text
-帮我初始化这个纯前端项目，项目名称是 supply-chain
+用 initialize-project 初始化一个 SPA 项目，名称 supply-chain
 ```
 
+单应用一律按纯前端生成，初始化时不问后端关系（`--no-backend` 是脚手架内部参数，不需要传）。
 初始化器会自动追加 `-web`，同步应用标题、base path、版本刷新标识和项目文档。API upstream、
-正式域名与 Nginx server name 仍由发布环境配置。已有配套后端时改用
-`--backend-root ../<backend-project>`，不要使用 `--no-backend`。
+正式域名与 Nginx server name 仍由发布环境配置，配套后端在初始化之后单独绑定。
 
 默认派生关系：
 
