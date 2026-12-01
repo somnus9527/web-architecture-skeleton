@@ -1,2 +1,8 @@
 allowBuilds:
   '@parcel/watcher': true
+
+# cross-spawn 7.0.x 有 Windows 命令注入漏洞（GHSA-ghv9-86vm-4v8m，critical），
+# 它经由 expo → react-native 的 dev-middleware 链进入生产依赖树，上游尚未跟进，
+# 因此在消费端把 7.0.x 抬到 7.1.2；6.x 与 8.x 的使用方不受影响。
+overrides:
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
