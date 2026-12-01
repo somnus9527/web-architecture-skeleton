@@ -23,11 +23,16 @@ import {
  */
 function stubMatchMedia(matches: boolean): { dispatch: (next: boolean) => void } {
   const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  // 真实的 MediaQueryList 在系统偏好变化时会更新 `matches`；替身必须同步更新，
+  // 否则 `useSyncExternalStore` 的 getSnapshot 永远返回旧值，订阅看起来「没反应」。
+  let currentMatches = matches;
 
   vi.stubGlobal(
     'matchMedia',
     vi.fn().mockImplementation(() => ({
-      matches,
+      get matches() {
+        return currentMatches;
+      },
       media: '(prefers-color-scheme: dark)',
       addEventListener: (_: string, handler: (event: MediaQueryListEvent) => void) => listeners.add(handler),
       removeEventListener: (_: string, handler: (event: MediaQueryListEvent) => void) => listeners.delete(handler),
@@ -36,6 +41,7 @@ function stubMatchMedia(matches: boolean): { dispatch: (next: boolean) => void }
 
   return {
     dispatch: (next) => {
+      currentMatches = next;
       for (const listener of listeners) {
         listener({ matches: next } as MediaQueryListEvent);
       }

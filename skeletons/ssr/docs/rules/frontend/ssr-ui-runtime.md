@@ -32,6 +32,8 @@
 - antd 组件内部样式由 antd 负责；业务 CSS 不依赖 `.ant-*` 内部类做布局，需要覆盖时用公开 `className` 加自己的语义类。
 - 不要把 CSS 变量字符串传进 antd seed token；antd 的颜色算法需要具体值。TS 与 CSS 同源，但不要互相传值。
 - 暗色模式、系统主题和首屏主题状态不得通过 hydration 后再纠正的方式造成闪烁；第一版只启用 light，dark 等验证后再开。
+- 主题首帧契约（首帧只读服务端可见值、引导脚本用原生 `<script>`、不覆盖 `<html data-theme>`）见
+  `native-css-and-tokens.md` 的「明暗主题」；`system` 模式的已知代价也在那里。
 - 出现 FOUC、重复主题 CSS 变量类或 hydration warning 时，先审计 `AntdRegistry`、`ConfigProvider` 位置和 provider 嵌套，不把页面整体改为 CSR。
 
 ## Bundle Rules

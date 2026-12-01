@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Script from 'next/script';
 import { NextIntlClientProvider } from 'next-intl';
 import { cookies, headers } from 'next/headers';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
@@ -69,8 +68,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        {/* 同源外部脚本：beforeInteractive 由 Next 注入到 head 最前，深色用户不会看到白屏；CSP 不需要放宽。 */}
-        <Script src="/theme-bootstrap.js" strategy="beforeInteractive" />
+        {/*
+          首屏主题引导：必须是解析期同步执行、且由 HTML 解析器直接拿到的原生标签。
+
+          为什么不用 `next/script`：它是 Client Component，`beforeInteractive` + `src` 分支在客户端渲染时
+          仍会产出一个 `<script>` 元素（只是把地址塞进 `self.__next_s` 队列），React 19 在客户端 render 遇到
+          script 就会报 "Encountered a script tag while rendering React component"。原生标签由服务端直出、
+          由解析器同步执行，既不产生 Client Component 渲染，也不多一次排队。
+
+          CSP 不需要放宽：脚本同源，`script-src 'self'` 已覆盖。同步执行是需求本身——深色用户的第一帧
+          就必须是深色，不能等 hydration。
+        */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- 同步执行是需求本身：必须在首帧前写好 data-theme，否则深色用户会看到亮色闪烁。 */}
+        <script src="/theme-bootstrap.js" />
       </head>
       <body>
         <AppProviders currentReleaseId={currentReleaseId} initialThemeMode={themeMode}>

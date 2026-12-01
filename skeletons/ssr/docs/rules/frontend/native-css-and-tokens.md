@@ -64,11 +64,22 @@
   组件不自己读写 `document`。
 - 持久化同时写 localStorage（键 `app-theme-mode`，供首屏引导）与 cookie（同名，供 SSR 服务端渲染），
   `system` 由 `prefers-color-scheme` 在客户端解析。
+- **首帧只允许使用服务端可见的值**：`useState` 初始化器里不得读 `localStorage` 或 `matchMedia`。`system`
+  的浏览器解析结果在挂载后的 effect 里采纳，否则服务端按 light 渲染、深色系统客户端首帧按 dark 渲染，
+  React 判定 hydration 失败并整棵树重渲染（实测报错 `Hydration failed because the server rendered HTML
+  didn't match the client`，diff 落在主题切换图标的 `<Sun>` / `<Moon>`）。
+- **首个 commit 不回写 `<html data-theme>`**：引导脚本已经写好真实主题，首帧回写会让深色用户看到一次
+  亮色闪烁。
 - 首屏防闪烁用同源外部脚本 `public/theme-bootstrap.js`：在样式与 React 之前设置 `data-theme` 与 `color-scheme`。
-  **不得**改成 inline script——SPA 的 `script-src 'self'` 会直接拦掉，SSR 还得额外维护 nonce 注入。
+  标签必须是根 layout `<head>` 里的原生 `<script src>`，**不要用 `next/script`**：它是 Client Component，
+  `beforeInteractive` 在客户端渲染时仍会产出一个 `<script>` 元素，React 19 会报
+  `Encountered a script tag while rendering React component`。原生标签由 HTML 解析器同步执行，CSP
+  `script-src 'self'` 已覆盖，不需要放宽。**不得**改成 inline script——SPA 的 `script-src 'self'` 会直接拦掉，
+  SSR 还得额外维护 nonce 注入。
 - antd 主题用 `buildAntdTheme(mode)`（`antd-theme.ts`）跟随切换，不要在组件里写死 brand 色。
-- SSR 从 cookie 取初始模式传给 `AppProviders`，服务端渲染与客户端首帧保持一致；`<html suppressHydrationWarning>` 允许
-  引导脚本在 hydration 前改属性。
+- SSR 从 cookie 取初始模式传给 `AppProviders`。cookie 只存 `light | dark | system`，因此 `system` 在服务端
+  恒解析为 light，由客户端挂载后修正；这是该模式的已知代价，不得用「hydration 后再纠正整棵树」实现。
+  `<html suppressHydrationWarning>` 只豁免引导脚本对根元素的属性改动，不豁免子树。
 - 主题切换按钮是共享原语 `ThemeToggle`：必须有 `aria-label`，并进 axe 夹具；不要在两个变体各写一份。
 
 ## 明暗主题的验证
