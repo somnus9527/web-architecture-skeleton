@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 安全扫描：凭证存储、XSS sink、重定向出口、出站 URL、用户态缓存、消息与外链、公开 env 密钥。
+ * 安全扫描：凭证存储、XSS sink、重定向出口、出站 URL、用户态缓存、消息与外链、公开 env 密钥、
+ * 服务端 cookie 属性、window message 接收侧校验、iframe sandbox 组合。
  *
  * 凭证存储不是只匹配 `localStorage.setItem('token', ...)`：
  * - 读取同文件的 interface/type 属性，识别 `userInfo.token` 这类嵌套字段；
@@ -31,7 +32,8 @@ const SENSITIVE_VALUE_PATTERN =
   /(?:\b[A-Za-z_$][\w$]*Token\b|\btoken\b|\baccess[_-]?token\b|\brefresh[_-]?token\b|\bauthority[_-]?token\b|\bid[_-]?token\b|\bsession[_-]?id\b|\bjwt\b|\bcredential\b|\bpassword\b)/iu;
 const STORAGE_SINK_PATTERN =
   /\b(?:localStorage|sessionStorage|indexedDB)\b|createJSONStorage|piniaPluginPersistedstate|Cookies\.set|document\.cookie\s*=/u;
-const XSS_SINK_PATTERN = /dangerouslySetInnerHTML|\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML|document\.write\s*\(/u;
+const XSS_SINK_PATTERN =
+  /dangerouslySetInnerHTML|\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML|document\.write\s*\(|\bsrcdoc\b|\bv-html\b/u;
 const DYNAMIC_CODE_PATTERN = /\beval\s*\(|new\s+Function\s*\(|setTimeout\s*\(\s*['"`]/u;
 const TARGET_BLANK_PATTERN = /target\s*=\s*['"]_blank['"]/u;
 const REL_NOOPENER_PATTERN = /rel\s*=\s*['"][^'"]*(?:noopener|noreferrer)/iu;
@@ -53,6 +55,36 @@ const BFF_RESPONSE_HELPER = /(?:^|\/)src\/bff\/shared\/http-response\.ts$/u;
 const NO_STORE_PATTERN = /no-store/u;
 const UNSTABLE_CACHE_PATTERN = /\bunstable_cache\s*\(/u;
 const SERVER_DATA_DIRECTORY_PATTERN = /(?:^|\/)src\/(?:bff|app)\//u;
+/** SEC-016：服务端下发会话 cookie 必须显式带 HttpOnly 与 SameSite。 */
+const SET_COOKIE_PATTERN = /['"]Set-Cookie['"]/u;
+const HTTP_ONLY_PATTERN = /\bHttpOnly\b/u;
+const SAME_SITE_PATTERN = /\bSameSite\b/u;
+/** SEC-017：window/globalThis 的 message 监听必须校验 origin；BroadcastChannel 不受此限。 */
+const WINDOW_MESSAGE_PATTERN = /(?:window|globalThis)\.addEventListener\s*\(\s*['"]message['"]/u;
+const ORIGIN_CHECK_PATTERN = /\.origin\b/u;
+/** SEC-018：iframe sandbox 不得同时放开 allow-scripts 与 allow-same-origin。 */
+const IFRAME_TAG_PATTERN = /<iframe\b[^>]*>/gu;
+const SANDBOX_ATTRIBUTE_PATTERN = /\bsandbox\s*=\s*(?:"([^"]*)"|'([^']*)')/u;
+
+/**
+ * 判断 iframe 的 sandbox 是否同时放开 allow-scripts 与 allow-same-origin。
+ *
+ * 两者同时开启时脚本可以在同源上下文执行，sandbox 实际失效。
+ *
+ * @param code - 已去注释的源码。
+ * @returns {number} 命中位置下标；未命中返回 -1。
+ */
+function findDangerousSandbox(code) {
+  for (const tag of code.matchAll(IFRAME_TAG_PATTERN)) {
+    const sandbox = SANDBOX_ATTRIBUTE_PATTERN.exec(tag[0]);
+    const value = sandbox?.[1] ?? sandbox?.[2] ?? '';
+    if (/\ballow-scripts\b/u.test(value) && /\ballow-same-origin\b/u.test(value)) {
+      return tag.index;
+    }
+  }
+
+  return -1;
+}
 
 /**
  * 读取命令行模式。
@@ -79,39 +111,32 @@ function git(args) {
 }
 
 /**
- * 列出待扫描文件。
+ * 列出候选文件（暂存区 / git 索引 / 显式参数）。
+ *
+ * `--no-git` 初始化的项目没有 `.git`，这里返回空集并给出提示，
+ * 避免「扫了 0 个文件」被当成通过。
  *
  * @param {'staged' | 'tracked' | 'files'} mode - 扫描模式。
  * @param {string[]} explicit - 显式文件。
- * @returns {string[]} 文件路径。
+ * @returns {string[]} 候选文件路径。
  */
-function listFiles(mode, explicit) {
-  const files =
-    mode === 'staged'
-      ? git(['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR']).split('\0')
-      : mode === 'tracked'
-        ? git(['ls-files', '-z']).split('\0')
-        : explicit;
+function listCandidates(mode, explicit) {
+  if (mode === 'files') {
+    return explicit;
+  }
 
-  return files.filter((file) => file && SOURCE_EXTENSIONS.has(extname(file).toLowerCase()));
-}
+  const args = mode === 'staged' ? ['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'] : ['ls-files', '-z'];
 
-/**
- * 列出待扫描的 env 文件。
- *
- * @param {'staged' | 'tracked' | 'files'} mode - 扫描模式。
- * @param {string[]} explicit - 显式文件。
- * @returns {string[]} env 文件路径。
- */
-function listEnvFiles(mode, explicit) {
-  const files =
-    mode === 'staged'
-      ? git(['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR']).split('\0')
-      : mode === 'tracked'
-        ? git(['ls-files', '-z']).split('\0')
-        : explicit;
-
-  return files.filter((file) => file && /(?:^|\/)\.env(?:\.[^/]*)?$/u.test(file));
+  try {
+    return git(args)
+      .split('\0')
+      .filter((file) => file.length > 0);
+  } catch {
+    process.stderr.write(
+      '安全扫描提示：当前目录不是 git 仓库，--staged/--tracked 无文件可扫；请改用 --files 显式传入。\n',
+    );
+    return [];
+  }
 }
 
 /**
@@ -362,13 +387,36 @@ function scanFile(file, globalTypes, allowlist) {
       `${file}:${lineOf(code, code.search(FETCH_CALL_PATTERN))} SEC-014 BFF 出站只能经 bff/shared/http-client.ts，且必须走 resolveOutboundUrl 校验`,
     );
   }
+  if (SET_COOKIE_PATTERN.test(code) && !(HTTP_ONLY_PATTERN.test(code) && SAME_SITE_PATTERN.test(code))) {
+    violations.push(
+      `${file}:${lineOf(code, code.search(SET_COOKIE_PATTERN))} SEC-016 服务端设置 cookie 必须带 HttpOnly 与 SameSite；Secure 由会话配置控制`,
+    );
+  }
+  if (WINDOW_MESSAGE_PATTERN.test(code) && !ORIGIN_CHECK_PATTERN.test(code)) {
+    violations.push(
+      `${file}:${lineOf(code, code.search(WINDOW_MESSAGE_PATTERN))} SEC-017 window message 监听必须校验 event.origin`,
+    );
+  }
+  const sandboxIndex = findDangerousSandbox(code);
+  if (sandboxIndex >= 0) {
+    violations.push(
+      `${file}:${lineOf(code, sandboxIndex)} SEC-018 iframe sandbox 不得同时给 allow-scripts 与 allow-same-origin`,
+    );
+  }
 
   return violations;
 }
 
 const { mode, files } = parseArgs();
 const allowlist = readAllowlist();
-const targets = listFiles(mode, files).filter((file) => existsSync(file) && !shouldSkipFile(file, allowlist));
+const candidates = listCandidates(mode, files);
+if (mode === 'tracked' && candidates.length === 0 && existsSync('.git')) {
+  process.stderr.write('安全扫描失败：git 索引为空（tracked 模式扫不到任何文件）。先 git add，或改用 --files。\n');
+  process.exit(1);
+}
+const targets = candidates
+  .filter((file) => file && SOURCE_EXTENSIONS.has(extname(file).toLowerCase()) && existsSync(file))
+  .filter((file) => !shouldSkipFile(file, allowlist));
 const globalTypes = new Map();
 
 for (const file of targets) {
@@ -381,13 +429,14 @@ const violations = targets.flatMap((file) => scanFile(file, globalTypes, allowli
 if (existsSync(HTTP_CLIENT_PATH) && !OUTBOUND_GUARD_PATTERN.test(readFileSync(HTTP_CLIENT_PATH, 'utf8'))) {
   violations.push(`${HTTP_CLIENT_PATH} SEC-014 BFF 出站必须经 resolveOutboundUrl() 校验协议、同源与私网`);
 }
-const envViolations = listEnvFiles(mode, files)
-  .filter((file) => existsSync(file))
+const envViolations = candidates
+  .filter((file) => file && /(?:^|\/)\.env(?:\.[^/]*)?$/u.test(file) && existsSync(file))
   .flatMap((file) => scanPublicEnvSecrets(file));
 violations.push(...envViolations);
 
 if (violations.length === 0) {
-  process.stdout.write(`安全扫描通过（${mode}，${targets.length} 个文件）\n`);
+  const scope = targets.length === 0 ? '0 个文件，未覆盖源码' : `${targets.length} 个文件`;
+  process.stdout.write(`安全扫描通过（${mode}，${scope}）\n`);
 } else {
   process.stderr.write(`安全扫描发现 ${violations.length} 项问题（${mode}）：\n`);
   for (const violation of violations) {

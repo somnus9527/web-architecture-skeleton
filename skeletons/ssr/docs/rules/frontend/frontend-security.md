@@ -1,6 +1,6 @@
 # Frontend Security(前端安全红线)
 
-所有前端工程(SPA 与 SSR/BFF)都要遵守的安全硬约束,分**必须(红线,违反即漏洞)**与**建议(纵深防御)**两档。红线正文保持通用可移植;本工程当前达标/待办集中在文末「本工程现状」一节。
+所有前端工程(SPA 与 SSR/BFF)都要遵守的安全硬约束,分**必须(红线,违反即漏洞)**与**建议(纵深防御)**两档。红线正文保持通用可移植,不记录单个项目的达标状态。
 
 SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产部署基线)由 SSR 变体补段承载;凭证与鉴权链的架构权威也在 SSR 变体中定义,本文不重复。
 
@@ -19,9 +19,10 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 - 唯一允许的 HTML 出口是 `src/shared/security/safe-html.tsx`（固定 DOMPurify 配置）与 `src/shared/security/json-ld.tsx`（服务端可控数据 + 转义）；其他文件出现 sink 一律失败。框架默认插值(JSX `{}`、`{{ }}`)会转义,不要绕过它。
 - 确需渲染富文本时,**必须**过白名单 sanitize(`DOMPurify` 等成熟库),禁止自己写正则黑名单。
 - 结构化数据(JSON-LD)等确需内联 HTML 的场景,内容**必须**是服务端可控常量/字典,**禁止**混入任何用户输入。
-- `href` / `src` / `formAction` 里的动态值**必须**校验协议,拒绝 `javascript:` / `data:` / `vbscript:` 等伪协议;拼 querystring 一律 `encodeURIComponent`。
+- `href` / `src` / `formAction` 里的动态值**必须**校验协议,拒绝 `javascript:` / `data:` / `vbscript:` 等伪协议;统一走 `src/shared/security/safe-url.ts` 的 `safeUrl()` / `assertSafeUrl()`,不要每处手写;拼 querystring 一律 `encodeURIComponent`。
 - 禁止 `eval` / `new Function` / `setTimeout(字符串)` 执行动态字符串。
 - `target="_blank"` 必须带 `rel="noopener noreferrer"`;`window.open` 必须带 `noopener`;`postMessage` 必须显式 `targetOrigin`,接收侧校验 `event.origin` 与 `event.source`,禁止 `'*'`。
+- **禁止** `iframe srcdoc`。iframe 的 `sandbox` 必须显式声明,且**不得**同时给 `allow-scripts` 与 `allow-same-origin`(两者同时给等于放弃沙箱);只授予实际需要的能力,跨源嵌入还要按文末「三方脚本与 SRI」评估来源。
 
 ### 2. 凭证存储与传输
 
@@ -31,6 +32,10 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 - 登录响应、`/auth/session` 与业务 JSON **禁止**返回 token;刷新后由服务端会话接口水合登录态。
 - 凭证、权限全集、内部 id **禁止**进入 Client Component props、JSON 响应体、URL、日志、错误信息。
 - 全站 **HTTPS**;承载会话的 cookie 必须 `Secure`,生产必开 HSTS。
+- 会话 cookie 固定 `Path=/` 且不设 `Domain`;生产建议加 `__Host-` 前缀(要求 `Secure`、`Path=/`、无 `Domain` 同时成立)。
+- 会话生命周期由服务端 TTL 控制;若显式设置 `Max-Age` / `Expires`,必须与服务端 TTL 一致,退出登录立即失效。
+- 登录成功后**必须**由服务端轮换会话标识(防 session fixation),BFF 只透传新的 `Set-Cookie`,不复用旧值。
+- 登出必须双端失效:服务端作废会话 + 客户端清除 cookie,只清客户端等于没退。
 
 ### 3. CSRF
 
@@ -46,6 +51,7 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
   - `X-Frame-Options: DENY`(或用 CSP `frame-ancestors`)—— 防点击劫持。
   - `Strict-Transport-Security` —— 生产强制 HTTPS。
   - `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy`、`Cross-Origin-Opener-Policy`、`Cross-Origin-Resource-Policy` 由**部署模板**(Nginx)统一产出,应用层不重复实现;项目不使用该模板时必须自行补齐,并在交付说明写明来源。
 - SSR 应优先做**基于 nonce 的严格 CSP**(每请求生成 nonce 打到 inline script,随后移除 `script-src 'unsafe-inline'`),这是 SSR 相对纯静态 SPA 的优势,应当利用;nonce 必须在应用层/中间件生成,不能只靠 edge 兜底。需 nonce 化的是**框架自身的内联脚本**(如 Next 的 hydration/bootstrap);`style-src 'unsafe-inline'`(antd CSS-in-JS 样式注入)与 `<script type="application/ld+json">`(数据块,不受 `script-src` 约束)均与 `script-src` 的收敛无关,不要误把 JSON-LD 当作移除 `unsafe-inline` 的前置。
 
 ### 5. 敏感信息不落前端
@@ -64,6 +70,17 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 
 - 每个数据读写**必须**在后端(或 BFF 回源的后端)做鉴权与越权校验(IDOR:校验资源属主 = 当前用户)。前端的路由守卫、菜单/按钮隐藏只是 UX,**不是**安全边界。
 - BFF **禁止**把浏览器 raw cookie 透传给后端当身份;必须转换为服务端 header。
+
+---
+
+## 不在本文约束范围
+
+以下问题由项目按业务与后端能力自行决策,骨架不设规则也不设门禁;需要时在项目 ADR 里记录结论与残余风险:
+
+- 文件上传的内容安全(类型嗅探、病毒扫描、图片重编码、存储隔离)。
+- WebSocket / SSE 的鉴权、消息校验与频率限制。
+- 第三方 iframe、嵌入页与外部 SDK 的内容合规。
+- 反爬、风控、验证码强度与账号安全策略。
 
 ---
 
@@ -126,7 +143,7 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 以下随「有服务器」而来的攻击面,红线与细则见 [`ssr-security-baseline.md`](./ssr-security-baseline.md),此处仅列清单:
 
 - **SSRF**: 服务端按用户输入抓取 URL(图片代理、导入、远程 fetch)必须限制协议、host 白名单、私网网段、重定向跳数与响应大小。
-- **渲染注入转义**: 服务端把数据注入 HTML(如 `window.__INITIAL_STATE__`)必须 JSON 转义,防 `</script>` 逃逸;用 `serialize-javascript` 类库,不裸拼 `JSON.stringify`。
+- **渲染注入转义**: 服务端把数据注入 HTML(如 `window.__INITIAL_STATE__`)必须 JSON 转义,防 `</script>` 逃逸;统一走 `src/shared/security/inline-state.ts` 的 `serializeInlineState()`,它已转义 `<`、`>`、`&`、U+2028、U+2029。禁止裸拼 `JSON.stringify`,也不要为这件事额外引入 `serialize-javascript`——多一个依赖就多一份供应链面,转义规则本身是固定的。
 - **原型链污染**: 服务端合并请求参数/对象时防 prototype pollution。
 - **缓存投毒 / 数据串号**: cache key/tag 必须含租户、语言、权限、用户态维度;私有响应 `no-store`,不被 static/ISR/CDN 缓存给他人。
 - **资源耗尽**: SSR 渲染与 gateway 出站加超时 + 限流,防放大攻击。
