@@ -2,7 +2,7 @@
 
 ## 1. 问题本质
 
-`version.json` / `/nbf/version` / `/<project-id>-api/version` 是**可变的当前版本指针**：同一个 URL 的响应会随发版变化。只要 CDN 缓存了它，旧标签页就会一直读到旧 release id，自动刷新逻辑再正确也不会触发。
+`version.json` / `/nbf/version` / `/ssr-api/version` 是**可变的当前版本指针**：同一个 URL 的响应会随发版变化。只要 CDN 缓存了它，旧标签页就会一直读到旧 release id，自动刷新逻辑再正确也不会触发。
 
 前端的 `fetch(..., { cache: 'no-store' })` 只约束**浏览器 HTTP 缓存**，不约束中间的 CDN、SLB、WAF、反向代理。`?_=timestamp` 也只是额外防御：如果 CDN 的缓存键忽略查询串，它照样命中旧对象。
 
@@ -18,7 +18,7 @@
 
 ```bash
 URL="https://<host>/<base>/version.json"
-# SSR: URL="https://<host>/<project-id>-api/version"
+# SSR: URL="https://<host>/ssr-api/version"
 
 # 看响应头
 curl -sS -D - -o /tmp/version.json "$URL?_=$(date +%s)"
@@ -48,7 +48,7 @@ cat /tmp/version.json
 curl -sS -D - http://127.0.0.1/<base>/version.json
 
 # SSR：直连 Next
-curl -sS -D - http://127.0.0.1:<port>/<project-id>-api/version
+curl -sS -D - http://127.0.0.1:<port>/ssr-api/version
 ```
 
 ## 3. 修复层次
@@ -88,7 +88,7 @@ return Response.json(
 SSR Nginx：
 
 ```nginx
-location = /<project-id>-api/version {
+location = /ssr-api/version {
     proxy_pass http://127.0.0.1:3001;
     proxy_no_cache 1;
     proxy_cache_bypass 1;
@@ -105,7 +105,7 @@ location = /<project-id>-api/version {
 
 在 CDN 控制台/API 增加规则，优先级高于默认静态规则：
 
-- 路径：`/<base>/version.json`（SPA）或 `/<project-id>-api/version`（SSR）；
+- 路径：`/<base>/version.json`（SPA）或 `/ssr-api/version`（SSR）；
 - 缓存行为：不缓存 / TTL 0 / 每次回源；
 - 缓存键：不要忽略查询串；如果 CDN 支持“忽略参数”，版本路径必须关闭该选项；
 - 如果 CDN 只能按后缀配置，`.json` 不能整体不缓存（会误伤其他 JSON），必须用精确路径规则；
@@ -179,7 +179,7 @@ node scripts/check-version-cache.mjs \
 
 - 规范已存在：`docs/rules/frontend/frontend-release-refresh.md` 的 `Cache And Proxy` 章节。
 - SPA/SSR 都实现了 VersionWatcher：60 秒递归检查、4 秒二次确认、`BroadcastChannel`、`sessionStorage` 防循环。
-- SPA 用 `/version.json`，SSR 用 `/<project-id>-api/version`；两者都设置了 `no-store`。
+- SPA 用 `/version.json`，SSR 用 `/ssr-api/version`；两者都设置了 `no-store`。
 - `wgcards-b2b-web` 在启动时用 `version.json?t=${Date.now()}`，但 `t` 只生成一次，不是每次请求都变；CDN 仍可能缓存该固定 URL。
 - `lanox-web` 的 Nginx 示例已经对 `/nbf/version` 做 `proxy_no_cache`/`proxy_cache_bypass`，但前面如果有 CDN，仍要单独配置 CDN 规则。
 - 骨架已有 `scripts/deploy.sh`、`scripts/check-version-cache.mjs`；发版时建议接 `CDN_PURGE_CMD` 并跑公网检查。

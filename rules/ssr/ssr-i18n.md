@@ -7,7 +7,7 @@
   - **公开内容区**（可被搜索引擎索引的营销页、落地页、内容页）使用 **locale route**：URL 语言前缀
     `/zh-CN/**`、`/en-US/**`，URL 是语言的唯一权威。落点、SEO 契约与根路径处理见
     [`./seo.md`](./seo.md) 与 [`./ssr-routing-and-rsc.md`](./ssr-routing-and-rsc.md)。
-  - **非公开区**（认证区、工具区、`/<project-id>-api/**`）**不使用** locale route，不带语言前缀，
+  - **非公开区**（认证区、工具区、`/ssr-api/**`）**不使用** locale route，不带语言前缀，
     语言走用户设置 → 同源 cookie → 浏览器 header → 无信号兜底语言（`en-US`），切换只刷新 locale
     上下文与当前页面相关接口，不做整页 URL 跳转。
 - 禁止第三种形态：不得按语言复制路由树，不得用受控 rewrite 把带前缀地址映射到无前缀目录，不得给

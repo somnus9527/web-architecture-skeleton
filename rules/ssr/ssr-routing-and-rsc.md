@@ -8,7 +8,7 @@
 
 - `src/app` 只拥有路由段、layout、page、loading、error、global-error、not-found、forbidden、unauthorized、metadata、Route Handler、Server Action 入口和 provider 装配。
 - 业务 UI 放 `src/features/<module>`；跨业务前端安全能力放 `src/shared`；服务端 BFF 能力放 `src/bff`。private folder 用 `_folder` 表示不参与路由，只放 segment 内部私有 UI/helper，不替代 `src/features` / `src/shared` 边界。
-- 不在同一路由目录同时放 `page.tsx` 和 `route.ts`。需要页面和请求处理同名能力时，页面留业务路径，Next BFF Route Handler 放 `src/app/<project-id>-api/**`，对外 URL 前缀为 `/<project-id>-api/**`。
+- 不在同一路由目录同时放 `page.tsx` 和 `route.ts`。需要页面和请求处理同名能力时，页面留业务路径，Next BFF Route Handler 放 `src/app/ssr-api/**`，对外 URL 前缀为 `/ssr-api/**`。
 - 路由组、parallel routes、intercepting routes 只在真实产品交互需要时使用；parallel route 每个 `@slot` 必须提供 `default.tsx`；intercepting route 关闭 modal 默认用 `router.back()`，route matcher 按 URL segment 匹配,使用 `(.)`/`(..)`/`(...)` 前必须说明目标 URL 层级。
 - 每个 SSR 项目必须在 handoff 或项目规则中声明 Next.js 主版本；同一项目内不得混用不同主版本的文件约定。
 - Next 14/15 使用根级 `middleware.ts`；Next 16+ 使用根级 `proxy.ts` / `proxyConfig`，不得继续新增 `middleware.ts`。
@@ -35,7 +35,7 @@
 - 路由层 404 的 `<title>` 由根级 `not-found.tsx` 的 `generateMetadata` 给出（实测 Next 16.2 standalone 对
   `/_not-found` 生效）；不写就会继承根 layout 的站点名。`robots: noindex` **不要**手写：Next 已按 404 状态码
   自动注入，再写一次会产出两条 `robots` meta。
-- 非公开路由（`(auth)`、`(app)`、`<project-id>-api`）不得放进 `[locale]`，也不得自带语言前缀；它们的
+- 非公开路由（`(auth)`、`(app)`、`ssr-api`）不得放进 `[locale]`，也不得自带语言前缀；它们的
   语言走 cookie + `router.refresh()`。
 - `robots.ts`、`sitemap.ts`、`manifest.ts`、`icon.svg`、`opengraph-image.tsx`、`not-found.tsx`、
   `error.tsx`、`global-error.tsx` 必须留在 `src/app` 根，不得放进语言段
@@ -46,7 +46,7 @@
 ## Server / Client Boundary
 
 - Server Component 负责首屏数据、metadata 数据、服务端鉴权上下文读取、渲染决策和传递最小 view model；可调用 `src/bff/routes` / `src/bff/services` 的 server-only 能力,但不能把 gateway 或后端 raw response 传给 Client Component。
-- Server Component 读取内部数据时不得 `fetch('/<project-id>-api/...')` 自调同站 Route Handler；内部 read 走 `src/bff/services` 或项目 server facade，避免服务端内回环 HTTP 和重复鉴权。
+- Server Component 读取内部数据时不得 `fetch('/ssr-api/...')` 自调同站 Route Handler；内部 read 走 `src/bff/services` 或项目 server facade，避免服务端内回环 HTTP 和重复鉴权。
 - 不在 Server Component 模块级保存 request/user/session/tenant 等可变状态。
 - Client Component 不导入 `src/bff/gateway`、server-only BFF helper、Node API、服务端环境变量或后端 SDK；不能声明为 `async function` 或 `await` 服务端数据。
 - 从 Server Component 传入 Client Component 的 props 必须 JSON 可序列化且字段最小化：`Date` 转 ISO，`Map/Set` 转对象/数组，class instance 转 plain object。

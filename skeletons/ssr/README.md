@@ -39,7 +39,7 @@ project-snake       = project-id 转 snake_case
 package/service/PM2 = <project-id>-web
 auth cookie         = <project-snake>_auth
 locale cookie       = <project-snake>_locale
-BFF prefix          = /<project-id>-api
+BFF prefix          = /ssr-api
 log directory       = /data/logs/<project-id>-web
 ```
 
@@ -145,7 +145,7 @@ bash deploy.sh
 `/data/logs/<project-id>-web`。可通过 `PM2_APP_NAME`、`PM2_LOG_DIRECTORY` 覆盖；脚本不执行
 Nginx 操作，也不固定服务器发布目录。
 
-发布后的旧标签页通过 `/<project-id>-api/version` 检查稳定的新 release ID，完成二次确认后使用整页
+发布后的旧标签页通过 `/ssr-api/version` 检查稳定的新 release ID，完成二次确认后使用整页
 reload 获取同一版本的 HTML、RSC、JS 和 CSS。development 模式不挂载该观察器。
 
 ## 图片域名配置

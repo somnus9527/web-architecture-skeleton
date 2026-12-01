@@ -75,7 +75,7 @@ jobs:
           APP_ENV=prod
           VITE_APP_TITLE=SPA Application
           VITE_APP_BASE_PATH=/spa-app/
-          VITE_API_BASE_URL=/api
+          VITE_API_BASE_URL=/spa-api
           EOF
 
       - name: Test

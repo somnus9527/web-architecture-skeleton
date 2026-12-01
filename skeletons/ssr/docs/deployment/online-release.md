@@ -10,10 +10,10 @@ bash scripts/build.sh --env prod --artifact ./ssr-<release>.tar.gz --release-id 
 
 # 部署机：解包、切 current、PM2 reload、健康检查
 bash scripts/deploy.sh release --artifact ./ssr-<release>.tar.gz \
-  --health-url http://127.0.0.1:<port>/<project-id>-api/health
+  --health-url http://127.0.0.1:<port>/ssr-api/health
 
 # 回滚（默认回到 releases.log 里 current 的上一版）
-bash scripts/deploy.sh rollback --health-url http://127.0.0.1:<port>/<project-id>-api/health
+bash scripts/deploy.sh rollback --health-url http://127.0.0.1:<port>/ssr-api/health
 ```
 
 发布根目录、实例键和 upstream 来自 `config/deploy/release.json`；`--app-root` 只用于临时覆盖。不需要 `rsync`。服务器不允许软链时见
@@ -78,7 +78,7 @@ deploy.sh
 2. 未注入时生成 `APP_ENV-Git短SHA-UTC构建时间`
 
 release ID 在同一份产物内同时用于 Next `deploymentId`、客户端当前版本和
-`/<project-id>-api/version`。不要把 `NEXT_DEPLOYMENT_ID` 写进 `.env.*` 或 PM2 运行时变量。
+`/ssr-api/version`。不要把 `NEXT_DEPLOYMENT_ID` 写进 `.env.*` 或 PM2 运行时变量。
 
 旧标签页每 60 秒检查一次同源版本端点；发现新版本后等待 4 秒并再次确认，版本稳定后通过
 `BroadcastChannel` 通知其它标签页并执行整页 reload。页面隐藏、请求失败、响应非法或版本不稳定时
@@ -103,6 +103,11 @@ NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 PORT
 PROJECT_ID
 ```
+
+`NEXT_PUBLIC_*` 属于 config 类，会随 `.runtime-env` 下发；`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`
+属于 secret，默认不写进制品，必须由部署平台注入。若部署阶段读不到流水线变量，只能在构建阶段用
+`build.sh --include-secret-keys` 写入，并把制品按密钥级别管理。`PORT` 由 PM2 的 `ecosystem.config.cjs`
+默认 3001 提供；本地 Docker 冒烟由 `render-compose.mjs` 从 `appUpstream` 解析后注入。
 
 部署脚本可选覆盖变量：
 
@@ -165,7 +170,7 @@ readiness 和回滚要求由配套 Java 后端仓库的发布流程负责。健�
 
 ## Nginx
 
-Nginx 应将 `/` 转发给 Next standalone，并将 `/<project-id>-api/**` 一并转发给 Next BFF。`/api/**` 保留给后端或网关，不由前端占用。
+Nginx 应将 `/` 转发给 Next standalone，并将 `/ssr-api/**` 一并转发给 Next BFF。`/api/**` 保留给后端或网关，不由前端占用。
 
 必须转发 `Host`、`X-Forwarded-For`、`X-Forwarded-Proto`，并按业务设置请求体大小和超时。
 
@@ -181,8 +186,8 @@ Nginx 应将 `/` 转发给 Next standalone，并将 `/<project-id>-api/**` 一�
 pm2 list
 pm2 describe <project-id>-web
 bash -n deploy.sh
-curl -fsS http://127.0.0.1:${PORT:-3001}/<project-id>-api/health
-curl -i http://127.0.0.1:${PORT:-3001}/<project-id>-api/version
+curl -fsS http://127.0.0.1:${PORT:-3001}/ssr-api/health
+curl -i http://127.0.0.1:${PORT:-3001}/ssr-api/version
 test -f server.js
 test -f ecosystem.config.cjs
 ```

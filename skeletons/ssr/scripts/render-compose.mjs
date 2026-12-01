@@ -112,17 +112,34 @@ function validateApps(apps) {
 }
 
 /**
+ * 从 appUpstream 解析 SSR 进程端口；真实制品由 Next standalone 启动，默认 3000，必须与 Nginx 上游一致。
+ *
+ * @param {any} config - 应用 release 配置。
+ * @returns {number} 端口。
+ */
+function ssrPort(config) {
+  try {
+    const port = Number(new URL(config.appUpstream ?? '').port);
+    return Number.isInteger(port) && port > 0 ? port : 3001;
+  } catch {
+    return 3001;
+  }
+}
+
+/**
  * 生成 SSR 服务的启动命令：先加载最新 runtime env，再从 current 启动。
  *
  * @param {string} entryName - 部署实例键。
+ * @param {number} port - Nginx 上游端口。
  * @returns {string} shell 命令。
  */
-function ssrCommand(entryName) {
+function ssrCommand(entryName, port) {
   return [
     'set -a',
     `f=$$(ls -t /srv/${entryName}/shared/env/*.env 2>/dev/null | head -n 1)`,
     '[ -n "$$f" ] && . "$$f"',
     `cd /srv/${entryName}/current`,
+    `export PORT=${port}`,
     'exec node server.js',
   ].join('\n');
 }
@@ -169,7 +186,7 @@ function renderCompose(apps, options) {
     lines.push('      - bash');
     lines.push('      - -lc');
     lines.push('      - |');
-    for (const line of ssrCommand(config.entryName).split('\n')) {
+    for (const line of ssrCommand(config.entryName, ssrPort(config)).split('\n')) {
       lines.push(`          ${line}`);
     }
   }

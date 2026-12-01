@@ -122,6 +122,39 @@ function checkVariant(variant) {
       if (!contract.includes(`__Host-${PROJECT_ID}-session`)) {
         failures.push(`spa: OpenAPI cookie 未绑定为 __Host-${PROJECT_ID}-session`);
       }
+
+      // .gitignore 的 build 规则不能误伤 config/build；否则首个提交会漏掉 Vite 配置。
+      execFileSync('git', ['-c', 'init.defaultBranch=main', 'init', '-q'], { cwd: target });
+      execFileSync('git', ['add', '-A'], { cwd: target });
+      const trackedFiles = execFileSync('git', ['ls-files'], { cwd: target, encoding: 'utf8' }).split('\n');
+      if (!trackedFiles.includes('config/build/vite.config.ts')) {
+        failures.push('spa: config/build/vite.config.ts 未被 Git 跟踪（.gitignore 误伤构建配置）');
+      }
+    }
+
+    if (variant === 'ssr') {
+      const runtimeKeys = readFileSync(join(target, 'config', 'deploy', 'runtime-env.keys'), 'utf8');
+      for (const key of ['NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_ORIGIN']) {
+        if (!new RegExp(`^${key}=config\\?$`, 'mu').test(runtimeKeys)) {
+          failures.push(`ssr: runtime-env.keys 未声明必需运行变量 ${key}`);
+        }
+      }
+
+      const composeOutput = join(workdir, 'compose.yml');
+      execFileSync(
+        process.execPath,
+        [join(target, 'scripts', 'render-compose.mjs'), '--root', target, '--out', composeOutput, '--port', '18080'],
+        { cwd: target, stdio: 'pipe' },
+      );
+      const compose = readFileSync(composeOutput, 'utf8');
+      if (!/^\s+export PORT=3001$/mu.test(compose)) {
+        failures.push('ssr: 冒烟 compose 未把 appUpstream 端口注入 SSR 进程（PORT）');
+      }
+
+      const zhLocale = JSON.parse(readFileSync(join(target, 'src', 'locale', 'zh-CN.json'), 'utf8'));
+      if (zhLocale.metadata?.siteName !== `${PROJECT_ID}-web`) {
+        failures.push(`ssr: zh-CN siteName 未绑定为 ${PROJECT_ID}-web`);
+      }
     }
 
     for (const file of listMarkdown(target)) {

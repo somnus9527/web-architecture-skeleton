@@ -97,7 +97,7 @@ bash scripts/build.sh --env prod --artifact ./spa-<release>.tar.gz --release-id 
 APP_ENV=prod \
 VITE_APP_TITLE="SPA Application" \
 VITE_APP_BASE_PATH=/spa-app/ \
-VITE_API_BASE_URL=/api \
+VITE_API_BASE_URL=/spa-api \
 pnpm build:prod
 ```
 
@@ -119,7 +119,7 @@ Nginx 负责：
 
 - 直接提供 `dist/` 中的 `index.html`、`version.json` 和 hash assets
 - 对 history 路由执行 `try_files ... /<project-id>/index.html`
-- 将 `/api/` 代理到后端 upstream
+- 将 `/spa-api/` 同源反代到后端 upstream，并重写回后端的 `/api/**`
 - 禁止缓存 `index.html` 和 `version.json`
 - 对 `assets/**` 设置一年 immutable 缓存
 
@@ -137,7 +137,7 @@ nginx -t
 curl -I http://127.0.0.1/<project-id>/
 curl -i http://127.0.0.1/<project-id>/version.json
 curl -I http://127.0.0.1/<project-id>/workspace
-curl -I http://127.0.0.1/api/health
+curl -I http://127.0.0.1/spa-api/health
 ```
 
 `workspace` 等 history 路由应返回 SPA `index.html`。入口和版本响应必须带

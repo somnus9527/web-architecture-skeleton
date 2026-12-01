@@ -10,7 +10,7 @@
 - 构建配置把同一值固化为客户端公开版本；根 Server Layout 将当前版本传给 VersionWatcher。
 - 新增 release id fail-fast 校验时，必须同步修改标准构建脚本、CI/CD 接线和发布文档；不得让既有
   `build:<env>` 或线上发布命令依赖尚未配置、未记录的外部变量。
-- 提供同源版本端点，例如 `/<project-id>-api/version`，只返回：
+- 提供同源版本端点，例如 `/ssr-api/version`，只返回：
 
 ```json
 {
@@ -31,15 +31,15 @@ sequenceDiagram
     participant Build as 受控构建入口
     participant PM2 as PM2/Next
     participant Browser as 旧版本浏览器
-    participant Version as /<project-id>-api/version
+    participant Version as /ssr-api/version
 
     Build->>Build: 生成或取得一次不可变 releaseId
     Build->>Build: 构建 deploymentId 与客户端 releaseId
     Build->>PM2: 替换发布包并 startOrReload
-    PM2-->>Build: /<project-id>-api/health 与 /<project-id>-api/version 验证通过
+    PM2-->>Build: /ssr-api/health 与 /ssr-api/version 验证通过
 
     loop 页面可见时每 60 秒
-        Browser->>Version: GET /<project-id>-api/version no-store
+        Browser->>Version: GET /ssr-api/version no-store
         Version-->>Browser: 新 releaseId
     end
 

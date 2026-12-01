@@ -10,7 +10,7 @@
 | --------------- | ------------------------------------------------ |
 | Framework       | Next.js 16 App Router + React 19                 |
 | Middleware      | `src/proxy.ts`                                   |
-| BFF prefix      | `/<project-id>-api`                              |
+| BFF prefix      | `/ssr-api`                              |
 | Locale route    | 公开区 `app/[locale]`；非公开区 cookie + refresh |
 | Auth cookie     | `<project-snake>_auth`                           |
 | Locale cookie   | `<project-snake>_locale`                         |

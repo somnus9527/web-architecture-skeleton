@@ -23,7 +23,7 @@ SSR 骨架固定 BFF-only：仍允许 RSC、Route Handler、Server Action 和 HT
 - [ ] 默认保留认证区
 - [ ] 默认使用 `<project-snake>_auth` 和 `<project-snake>_locale`
 - [ ] 默认关闭 CSRF；只有 double-submit 方案才使用 `<project-snake>_csrf`
-- [ ] 默认使用 `/<project-id>-api`，不占用 `/api`
+- [ ] 默认使用 `/ssr-api`，不占用 `/api`
 - [ ] 公开区使用 `app/[locale]` 语言段，非公开区使用 cookie + refresh
 
 ## 3. 替换占位内容
