@@ -74,15 +74,15 @@
 
 ## 6. 实施与验证记录（2026-11-30）
 
-| 项 | 场景 | 结果 |
-| -- | ---- | ---- |
-| 版本号 | 两份 SKILL.md `metadata.version: 1.1.0`；initialize `metadata.contract: 1` | 已加 |
-| 契约拒绝 | `--contract 999` | 报「技能契约不匹配…请运行 npx skills update」，不创建目标目录 |
-| 契约通过 | `--contract 1`（冒烟内覆盖） | 正常生成 |
-| 冒烟 | `node tools/check-init-smoke.mjs` | 通过：spa、ssr、rn、monorepo、来源记录、技能契约 |
-| 物化一致 | `node tools/materialize.mjs` 后 `git status` | 仅本方案相关源文件，无 `skeletons/**` 变化 |
-| 文档链接 | `node tools/check-doc-links.mjs` | 200 篇 / 432 条通过 |
-| 工具链 | `node tools/check-toolchain.mjs` | Node 24 / pnpm 12.4.1 一致 |
+| 项       | 场景                                                                       | 结果                                                          |
+| -------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 版本号   | 两份 SKILL.md `metadata.version: 1.1.0`；initialize `metadata.contract: 1` | 已加                                                          |
+| 契约拒绝 | `--contract 999`                                                           | 报「技能契约不匹配…请运行 npx skills update」，不创建目标目录 |
+| 契约通过 | `--contract 1`（冒烟内覆盖）                                               | 正常生成                                                      |
+| 冒烟     | `node tools/check-init-smoke.mjs`                                          | 通过：spa、ssr、rn、monorepo、来源记录、技能契约              |
+| 物化一致 | `node tools/materialize.mjs` 后 `git status`                               | 仅本方案相关源文件，无 `skeletons/**` 变化                    |
+| 文档链接 | `node tools/check-doc-links.mjs`                                           | 200 篇 / 432 条通过                                           |
+| 工具链   | `node tools/check-toolchain.mjs`                                           | Node 24 / pnpm 12.4.1 一致                                    |
 
 说明：旧 tag（如 v1.0.1）里同名 SKILL.md 无 `metadata.version`，技能自检按"缺失即旧版"提示更新；
 新技能配旧 tag 因脚手架忽略未知参数而向后兼容。

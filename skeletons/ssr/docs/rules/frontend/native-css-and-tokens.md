@@ -67,7 +67,7 @@
 - **首帧只允许使用服务端可见的值**：`useState` 初始化器里不得读 `localStorage` 或 `matchMedia`。`system`
   的浏览器解析结果在挂载后的 effect 里采纳，否则服务端按 light 渲染、深色系统客户端首帧按 dark 渲染，
   React 判定 hydration 失败并整棵树重渲染（实测报错 `Hydration failed because the server rendered HTML
-  didn't match the client`，diff 落在主题切换图标的 `<Sun>` / `<Moon>`）。
+didn't match the client`，diff 落在主题切换图标的 `<Sun>` / `<Moon>`）。
 - **首个 commit 不回写 `<html data-theme>`**：引导脚本已经写好真实主题，首帧回写会让深色用户看到一次
   亮色闪烁。
 - 首屏防闪烁用同源外部脚本 `public/theme-bootstrap.js`：在样式与 React 之前设置 `data-theme` 与 `color-scheme`。

@@ -15,7 +15,7 @@
 - **固定槽位 + 两级软链**：`webRoot/entryName`（固定）→ `appRoot/current`（每次发布切换）→
   `appRoot/releases/<id>`（不可变）。Nginx 配置永久静态，回滚只动 `current`。
 - **`config/deploy/release.json` 为唯一事实源**：`projectId / entryName / releaseModel / webRoot /
-  appRoot / basePath / apiUpstream / appUpstream / bffPrefix / publicHost` 由 init 生成，build 与 deploy 共用。
+appRoot / basePath / apiUpstream / appUpstream / bffPrefix / publicHost` 由 init 生成，build 与 deploy 共用。
 - **三道防串**：`.app-identity` 身份文件、入口软链归属校验（只允许指向自己的 `appRoot`，不是软链或指向别处直接失败）、
   制品 `build-meta.json` 的 `projectId/entryName` 比对。
 - **nginx 模板参数化**：`<entry-name>`、`<web-root>`、`<api-upstream>`、`<app-upstream>`、`<bff-prefix>`，

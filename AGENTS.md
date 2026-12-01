@@ -16,7 +16,7 @@
   `skeletons/*/scripts/`——下一次物化会覆盖回去。
 - 配置布局由 `scripts/check-config-layout.mjs`（`pnpm check:config`）守护：根目录白名单、必需配置位置、
   所有工具调用点带 `--config`；新增配置先读该变体的 `config/README.md`。
-- 交付前跑完下面五条自检，并确认 `git status` 只剩预期改动。
+- 交付前跑完下面六条自检，并确认 `git status` 只剩预期改动。
 - 文档只写当前约束与可复现的事实；某台机器、某次排查的一次性事故不写进 README 或规则。
 
 ## Routing
@@ -37,6 +37,7 @@
 
 ```bash
 node tools/materialize.mjs && git diff --exit-code   # 物化产物与源一致
+node tools/check-source-format.mjs                   # 源文件（tools/、rules/、docs/ 等）符合 prettier 格式
 node tools/check-doc-links.mjs                       # 文档不引用仓库外/不存在的文件
 node tools/check-toolchain.mjs                       # Node/pnpm 版本与 Action 运行时一致
 node tools/check-init-smoke.mjs                      # 四个变体能初始化且通过门禁自检

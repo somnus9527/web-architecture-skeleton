@@ -436,9 +436,7 @@ function checkEnvAndStaging() {
       failures.push('README: 无后端绑定的交付文档根描述不完整');
     }
 
-    const tracked = execFileSync('git', ['-C', target, 'ls-files'], { encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean);
+    const tracked = execFileSync('git', ['-C', target, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     if (tracked.length === 0) {
       failures.push('staging: 生成物未进入 git 索引，--tracked 门禁会扫 0 个文件');
     }
@@ -447,10 +445,7 @@ function checkEnvAndStaging() {
     const stagedLocalEnv = tracked.filter((file) => {
       const name = file.slice(file.lastIndexOf('/') + 1);
       return (
-        file.startsWith('config/env/') &&
-        name.startsWith('.env.') &&
-        !name.endsWith('.example') &&
-        name !== '.env.mock'
+        file.startsWith('config/env/') && name.startsWith('.env.') && !name.endsWith('.example') && name !== '.env.mock'
       );
     });
     if (stagedLocalEnv.length > 0) {

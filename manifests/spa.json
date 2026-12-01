@@ -1,20 +1,11 @@
 {
   "variant": "spa",
   "kind": "project",
-  "ruleLayers": [
-    "shared",
-    "frontend",
-    "spa"
-  ],
+  "ruleLayers": ["shared", "frontend", "spa"],
   "substitutions": {
     "mockDir": "mocks"
   },
-  "gates": [
-    "hygiene",
-    "arch-tests",
-    "quality-check",
-    "ci"
-  ],
+  "gates": ["hygiene", "arch-tests", "quality-check", "ci"],
   "mustRead": [
     "frontend/spa-project-baseline.md",
     "frontend/frontend-architecture.md",

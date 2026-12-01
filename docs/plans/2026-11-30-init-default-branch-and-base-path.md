@@ -13,13 +13,13 @@
 
 ## 2. 问题清单
 
-| 编号 | 问题                                                                                              | 证据                                                                                         | 严重度 |
-| ---- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------ |
-| B1   | `git init` 未指定默认分支，生成项目落在 `master`                                                    | `tools/scaffold.mjs` 只执行 `git init`；本机未配置 `init.defaultBranch`，git 使用内置默认值   | P1     |
-| B2   | env 的 `VITE_APP_BASE_PATH` 未替换，README/CI 是 `/b2b/`，实际运行仍是 `/`                          | `tools/init/spa.mjs` 用 `relativePath.startsWith('.env.')` 判断，而路径是 `config/env/.env.*`   | P1     |
-| B3   | 无后端绑定时 README 的交付文档根缺反引号                                                            | 生成文本为「交付文档根为当前仓库 `。」                                                       | P2     |
-| B4   | OpenAPI 的鉴权 cookie 仍是骨架占位名 `__Host-spa-app-session`                                       | `mocks/openapi.yaml` 在身份替换清单里，但替换项漏了该 cookie                                  | P2     |
-| B5   | 骨架工作区残留的本地 env 被复制进新项目，随后 `init-local-env` 因文件已存在而跳过                  | `skeletons/spa/config/env/.env.prod` 未入库但会被 `copySkeleton` 复制；冒烟测试因此拿到 `/`     | P2     |
+| 编号 | 问题                                                                              | 证据                                                                                          | 严重度 |
+| ---- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------ |
+| B1   | `git init` 未指定默认分支，生成项目落在 `master`                                  | `tools/scaffold.mjs` 只执行 `git init`；本机未配置 `init.defaultBranch`，git 使用内置默认值   | P1     |
+| B2   | env 的 `VITE_APP_BASE_PATH` 未替换，README/CI 是 `/b2b/`，实际运行仍是 `/`        | `tools/init/spa.mjs` 用 `relativePath.startsWith('.env.')` 判断，而路径是 `config/env/.env.*` | P1     |
+| B3   | 无后端绑定时 README 的交付文档根缺反引号                                          | 生成文本为「交付文档根为当前仓库 `。」                                                        | P2     |
+| B4   | OpenAPI 的鉴权 cookie 仍是骨架占位名 `__Host-spa-app-session`                     | `mocks/openapi.yaml` 在身份替换清单里，但替换项漏了该 cookie                                  | P2     |
+| B5   | 骨架工作区残留的本地 env 被复制进新项目，随后 `init-local-env` 因文件已存在而跳过 | `skeletons/spa/config/env/.env.prod` 未入库但会被 `copySkeleton` 复制；冒烟测试因此拿到 `/`   | P2     |
 
 ### B2 影响
 

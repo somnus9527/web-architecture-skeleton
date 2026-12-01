@@ -30,11 +30,11 @@ Running mixed versions is not supported and may lead into bugs
 
 ## 2. 问题清单
 
-| 编号 | 问题                                                                                  | 证据                                                                       | 严重度 |
-| ---- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------ |
-| A1   | 脚手架不做 `env:init` 就直跑 `quality:check`，而 `build:prod` 需要 `config/env/.env.prod` | `tools/scaffold.mjs:361-374`；`.github/workflows/quality.yml:85` 有该步，脚手架没有 | P1     |
-| A2   | 只 `git init` 不 `git add`，`--tracked` 门禁在空索引上扫 0 个文件后「通过/跳过」         | `tools/scaffold.mjs:335-337`；`check-reuse.mjs:501`、`check-security.mjs:93` 走 `git ls-files` | P2     |
-| A3   | SPA 锁文件解析到 vitest 4.1.9 与 coverage-v8 4.1.12 混版；`package.json` 范围 `^4.0.15` 过宽 | `skeletons/spa/pnpm-lock.yaml:277`；`skeletons/spa/package.json:111`；SSR 已对齐 4.1.12 | P2     |
+| 编号 | 问题                                                                                         | 证据                                                                                           | 严重度 |
+| ---- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------ |
+| A1   | 脚手架不做 `env:init` 就直跑 `quality:check`，而 `build:prod` 需要 `config/env/.env.prod`    | `tools/scaffold.mjs:361-374`；`.github/workflows/quality.yml:85` 有该步，脚手架没有            | P1     |
+| A2   | 只 `git init` 不 `git add`，`--tracked` 门禁在空索引上扫 0 个文件后「通过/跳过」             | `tools/scaffold.mjs:335-337`；`check-reuse.mjs:501`、`check-security.mjs:93` 走 `git ls-files` | P2     |
+| A3   | SPA 锁文件解析到 vitest 4.1.9 与 coverage-v8 4.1.12 混版；`package.json` 范围 `^4.0.15` 过宽 | `skeletons/spa/pnpm-lock.yaml:277`；`skeletons/spa/package.json:111`；SSR 已对齐 4.1.12        | P2     |
 
 ### A1 复现范围
 

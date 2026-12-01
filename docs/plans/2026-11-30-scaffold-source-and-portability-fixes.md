@@ -12,12 +12,12 @@
 
 ## 2. 问题清单
 
-| 编号 | 问题 | 证据 | 严重度 |
-| ---- | ---- | ---- | ------ |
-| D1 | `--source` 存在时丢弃 `--repo/--ref`，来源记录失真 | `tools/scaffold.mjs:115-124`；`skills/initialize-project/SKILL.md:86-90`；消费方 `tools/sync-rules.mjs:192` | P1 |
-| D2 | 冒烟脚本有死代码，且「通过门禁自检」实为仅静态 `verify-gates` | `tools/check-init-smoke.mjs:59`（`VARIANTS` 是数组）、`:107-114` | P3 |
-| D3 | 远程模式默认只用 SSH，干净机器/CI 无 key 直接失败 | `tools/scaffold.mjs:29`、`:126` | P2 |
-| D4 | 复制过滤用 `path.split('/')`，Windows 上 `\` 分隔符漏过滤 | `tools/scaffold.mjs:167` | P3（仅 Windows + 本地模式） |
+| 编号 | 问题                                                          | 证据                                                                                                        | 严重度                      |
+| ---- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------- |
+| D1   | `--source` 存在时丢弃 `--repo/--ref`，来源记录失真            | `tools/scaffold.mjs:115-124`；`skills/initialize-project/SKILL.md:86-90`；消费方 `tools/sync-rules.mjs:192` | P1                          |
+| D2   | 冒烟脚本有死代码，且「通过门禁自检」实为仅静态 `verify-gates` | `tools/check-init-smoke.mjs:59`（`VARIANTS` 是数组）、`:107-114`                                            | P3                          |
+| D3   | 远程模式默认只用 SSH，干净机器/CI 无 key 直接失败             | `tools/scaffold.mjs:29`、`:126`                                                                             | P2                          |
+| D4   | 复制过滤用 `path.split('/')`，Windows 上 `\` 分隔符漏过滤     | `tools/scaffold.mjs:167`                                                                                    | P3（仅 Windows + 本地模式） |
 
 ### D1 复现记录
 
@@ -94,15 +94,15 @@ git fetch --no-tags /Users/.../web-architecture-skeleton working-tree
 
 ## 7. 实施与验证记录（2026-11-30）
 
-| 项 | 命令 / 场景 | 结果 |
-| -- | ---------- | ---- |
-| 冒烟 | `node tools/check-init-smoke.mjs` | 通过：spa、ssr、rn、monorepo、来源记录 |
-| D1 | `--source . --repo <https> --ref v1.0.0` | `architecture-source.json` 记 `https…` + `v1.0.0`；`git fetch <repository> v1.0.0` exit 0 |
-| D3 正向 | 不传 `--source`（默认来源） | 走 HTTPS clone `v1.0.0`（commit `300fdba`，约 3.6s） |
-| D3 显式 | `--repo git@github.com:…` | 显式 SSH 成功，记录该 SSH 地址 |
+| 项       | 命令 / 场景                                  | 结果                                                                                         |
+| -------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 冒烟     | `node tools/check-init-smoke.mjs`            | 通过：spa、ssr、rn、monorepo、来源记录                                                       |
+| D1       | `--source . --repo <https> --ref v1.0.0`     | `architecture-source.json` 记 `https…` + `v1.0.0`；`git fetch <repository> v1.0.0` exit 0    |
+| D3 正向  | 不传 `--source`（默认来源）                  | 走 HTTPS clone `v1.0.0`（commit `300fdba`，约 3.6s）                                         |
+| D3 显式  | `--repo git@github.com:…`                    | 显式 SSH 成功，记录该 SSH 地址                                                               |
 | 物化一致 | `node tools/materialize.mjs` 后 `git status` | 仅本次 3 个源文件 + 本方案；`skeletons/*/docs/rules`、`scripts`、`rules`、`manifests` 无变化 |
-| 文档链接 | `node tools/check-doc-links.mjs` | 199 篇 / 432 条链接通过 |
-| 工具链 | `node tools/check-toolchain.mjs` | Node 24 / pnpm 12.4.1 一致 |
+| 文档链接 | `node tools/check-doc-links.mjs`             | 199 篇 / 432 条链接通过                                                                      |
+| 工具链   | `node tools/check-toolchain.mjs`             | Node 24 / pnpm 12.4.1 一致                                                                   |
 
 说明：以 `--source` 指向本地工作树并同时给 `--ref` 时，`commit` 记的是本地 HEAD（内容真实来源），
 与 tag 指向的 commit 可能不同；技能流程先 clone 到 tag 再 `--source <tmp>`，二者一致。

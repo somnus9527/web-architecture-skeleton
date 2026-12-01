@@ -20,7 +20,7 @@ rules/          规则单源，物化进各 skeleton 的 docs/rules/
 templates/      文件级模板：单文件 / 单模块骨架
   frontend/     业务模块参考模板
 skills/         initialize-project（spa/ssr/rn/monorepo 统一入口）、sync-architecture-rules、upgrade-project
-tools/          materialize、check-init-smoke、check-sync-upgrade-smoke、check-doc-links、check-toolchain、project/
+tools/          materialize、check-init-smoke、check-sync-upgrade-smoke、check-doc-links、check-toolchain、check-source-format、project/
 manifests/      每个变体消费的规则层与门禁集合
 docs/           本仓库自身的迁移记录、规则归因与审计
 ```
@@ -115,18 +115,21 @@ CI 用 `node-version-file: .nvmrc` 与 `pnpm/action-setup` 的 `package_json_fil
 
 ## 自检
 
-仓库自身有五条纯 Node 检查，`.github/workflows/skeleton.yml` 会跑；
+仓库自身有六条纯 Node 检查，`.github/workflows/skeleton.yml` 会跑；
 `.github/workflows/quality.yml` 另外对四个 skeleton 跑质量门禁（三个跑 `pnpm quality:check`，monorepo 跑 `pnpm check && pnpm build`）：
 
 ```bash
 node tools/materialize.mjs && git diff --exit-code   # 物化产物与源一致
+node tools/check-source-format.mjs                   # 源文件（tools/、rules/、docs/ 等）符合 prettier 格式
 node tools/check-doc-links.mjs                       # 文档不引用仓库外/不存在的文件
 node tools/check-toolchain.mjs                       # Node/pnpm 版本与 Action 运行时一致
 node tools/check-init-smoke.mjs                      # 四个变体能初始化且通过门禁自检
 node tools/check-sync-upgrade-smoke.mjs              # 规则同步、受管资产确认、升级 plan/apply
 ```
 
-第一条防止有人手改 `skeletons/*/docs/rules`；第二条防止跨仓库/跨变体死链；第三条防止 Node 与 pnpm
-的版本在变体、CI 与文档之间漂移；第四条防止改文档时破坏初始化脚本的替换锚点，这是改 AGENTS/README
-时最容易踩的坑；第五条用两个本地 tag 验证规则默认同步、受管资产确认和升级 plan/apply。质量矩阵会安装依赖、生成生产 env 并执行
+第一条防止有人手改 `skeletons/*/docs/rules`；第二条防住源侧格式漂移——变体的 `format:check` 只扫
+`skeletons/<变体>/` 内部，`tools/project/scripts/`、`rules/` 这类源要等物化后才被扫到，反馈慢且归因绕；
+第三条防止跨仓库/跨变体死链；第四条防止 Node 与 pnpm
+的版本在变体、CI 与文档之间漂移；第五条防止改文档时破坏初始化脚本的替换锚点，这是改 AGENTS/README
+时最容易踩的坑；第六条用两个本地 tag 验证规则默认同步、受管资产确认和升级 plan/apply。质量矩阵会安装依赖、生成生产 env 并执行
 `check:gates → typecheck → lint → hygiene → test → format → build`。

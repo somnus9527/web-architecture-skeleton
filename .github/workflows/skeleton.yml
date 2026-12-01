@@ -13,6 +13,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          # 仓库根没有 package.json：pnpm 版本沿用变体声明，与工具链单源一致。
+          package_json_file: skeletons/spa/package.json
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -20,6 +26,11 @@ jobs:
 
       - name: Toolchain versions
         run: node tools/check-toolchain.mjs
+
+      - name: Source formatting
+        # 变体门禁只扫 skeletons/<变体>/ 内部；源侧（tools/project/scripts、rules 等）
+        # 要等物化后才被扫到，所以在这里用同一份 prettier 先卡一道。
+        run: node tools/check-source-format.mjs
 
       - name: Materialized artifacts match sources
         run: |

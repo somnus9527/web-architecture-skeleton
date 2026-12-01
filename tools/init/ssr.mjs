@@ -593,7 +593,12 @@ function listIdentityScanFiles() {
       }
 
       const parentPath = entry.parentPath ?? entry.path;
-      relativePaths.push(join(parentPath, entry.name).slice(ROOT_DIRECTORY.length + 1).split(sep).join('/'));
+      relativePaths.push(
+        join(parentPath, entry.name)
+          .slice(ROOT_DIRECTORY.length + 1)
+          .split(sep)
+          .join('/'),
+      );
     }
   }
 
