@@ -44,12 +44,14 @@
   - `APP_ENV`
   - `APP_ORIGIN`
   - `BACKEND_API_BASE_URL`（非 mock 环境必需）
-  - `PRISM_MOCK_BASE_URL` 或 mock endpoint
   - `LOG_LEVEL`
   - `SESSION_COOKIE_NAME`
   - `SESSION_COOKIE_SECURE`
   - `CSRF_ENABLED`
   - cache / observability / feature flag 相关 key
+- `PRISM_MOCK_BASE_URL` 只在 mock 环境声明且必需；非 mock 环境（`dev` / `test` / `prod` 的
+  `.env.<env>.example`、`.env.<env>`、CI 构建环境与部署期注入）不得写该键，避免 mock endpoint
+  随 `.runtime-env` 进入非 mock 制品。
 - base URL 必须限制协议和 host；生产不允许意外指向 localhost、mock、内网调试域名或未加 TLS 的公网 HTTP。
 - 数据库、Redis/MQ URL 和连接池参数不属于本骨架；如由配套后端管理，不得进入 `NEXT_PUBLIC_*`。
 - 第三方 API URL、OAuth redirect URI、webhook callback URL 必须在配置和 API 文档中一致。

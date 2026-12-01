@@ -94,7 +94,6 @@ APP_ORIGIN
 NEXT_PUBLIC_APP_ENV
 NEXT_PUBLIC_APP_ORIGIN
 BACKEND_API_BASE_URL
-PRISM_MOCK_BASE_URL
 LOG_LEVEL
 SESSION_COOKIE_NAME
 SESSION_COOKIE_SECURE
@@ -104,7 +103,9 @@ PORT
 PROJECT_ID
 ```
 
-`NEXT_PUBLIC_*` 属于 config 类，会随 `.runtime-env` 下发；`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`
+`PRISM_MOCK_BASE_URL` 只在 mock 构建中出现（`config/env/.env.example` / `.env.mock`），非 mock 环境
+不声明该键；因此 prod 的 `dist/.runtime-env` 与 PM2 进程环境里不应出现它。`NEXT_PUBLIC_*` 属于
+config 类，会随 `.runtime-env` 下发；`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`
 属于 secret，默认不写进制品，必须由部署平台注入。若部署阶段读不到流水线变量，只能在构建阶段用
 `build.sh --include-secret-keys` 写入，并把制品按密钥级别管理。`PORT` 由 PM2 的 `ecosystem.config.cjs`
 默认 3001 提供；本地 Docker 冒烟由 `render-compose.mjs` 从 `appUpstream` 解析后注入。

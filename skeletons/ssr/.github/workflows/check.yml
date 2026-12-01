@@ -75,7 +75,6 @@ jobs:
           APP_ENV=prod
           APP_ORIGIN=https://distribution.example.com
           BACKEND_API_BASE_URL=https://api.example.com
-          PRISM_MOCK_BASE_URL=http://127.0.0.1:4011
           LOG_LEVEL=info
           SESSION_COOKIE_NAME=distribution_auth
           SESSION_COOKIE_SECURE=true
