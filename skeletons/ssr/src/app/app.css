@@ -99,13 +99,18 @@ body,
 }
 
 .locale-link {
-  color: var(--color-primary);
+  color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   text-decoration: none;
 }
 
-.locale-link[aria-current='true'] {
+.locale-link:hover {
   color: var(--color-text);
+  text-decoration: underline;
+}
+
+.locale-link[aria-current='true'] {
+  color: var(--color-primary);
   font-weight: 600;
 }
 
