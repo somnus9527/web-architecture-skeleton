@@ -9,11 +9,41 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 
 const ROOT = process.cwd();
 const failures = [];
+
+/**
+ * 由 workspace 根统一持有、应用内不重复的配置；monorepo 里应用侧检查时向上解析。
+ */
+const WORKSPACE_OWNED = new Set(['config/lint/commitlint.config.cjs', 'config/policy/repo-hygiene.json']);
+
+/**
+ * 向上查找 workspace 根：含 `pnpm-workspace.yaml` 的目录。
+ *
+ * 单应用项目自己就是根，找不到时返回 undefined，行为与之前一致；monorepo 里应用目录往上
+ * 命中的是仓库根，用于放行那些已被上提到根的共享配置。
+ *
+ * @param {string} start - 起始目录。
+ * @returns {string|undefined} workspace 根目录。
+ */
+function findWorkspaceRoot(start) {
+  let current = start;
+  for (;;) {
+    if (existsSync(join(current, 'pnpm-workspace.yaml'))) {
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    current = parent;
+  }
+}
+
+const WORKSPACE_ROOT = findWorkspaceRoot(ROOT);
 
 /**
  * 读取 JSON，失败返回 null。
@@ -224,9 +254,21 @@ for (const relativePath of FORBIDDEN_ROOT_ENTRIES) {
 }
 
 for (const relativePath of layout.required) {
-  if (!existsSync(join(ROOT, relativePath))) {
-    fail(`缺少配置: ${relativePath}`);
+  if (existsSync(join(ROOT, relativePath))) {
+    continue;
   }
+
+  // monorepo：这些配置由 workspace 根持有，应用侧不再要求副本。
+  if (
+    WORKSPACE_ROOT &&
+    WORKSPACE_ROOT !== ROOT &&
+    WORKSPACE_OWNED.has(relativePath) &&
+    existsSync(join(WORKSPACE_ROOT, relativePath))
+  ) {
+    continue;
+  }
+
+  fail(`缺少配置: ${relativePath}`);
 }
 
 const packageJson = readJson('package.json') ?? {};

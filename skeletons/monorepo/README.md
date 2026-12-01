@@ -40,11 +40,15 @@ scripts/
 ```bash
 pnpm install
 pnpm dev              # 并行启动所有应用
-pnpm build
-pnpm check            # workspace + typecheck + lint + hygiene + test + format
+pnpm build            # 委派：pnpm -r --if-present build
+pnpm check            # workspace 级校验（含根格式）+ pnpm -r --if-present run quality:check
 pnpm check:workspace  # 只跑边界与继承校验
+pnpm env:init         # 委派各应用生成自己的本地 env
 pnpm --filter @repo/tools typecheck   # 单包窄验证
 ```
+
+根只做委派，不列举应用门禁：新增应用、换应用类型、加减门禁都只改应用自己的 `quality:check`。
+应用侧脚本必须自包含，不得引用根才有的脚本。
 
 ## 边界
 
@@ -54,6 +58,21 @@ pnpm --filter @repo/tools typecheck   # 单包窄验证
 | `packages/ui`    | `@repo/types`                            | 依赖 app、调用 API、读 env          |
 | `packages/tools` | `@repo/types`                            | 依赖 `@repo/ui` 或任何 app          |
 | `packages/types` | 无 workspace 依赖                        | 运行时代码、React、Node-only helper |
+
+## 应用独立部署
+
+每个应用自己出包、自己部署，根不参与发布编排：
+
+```bash
+pnpm install                       # 依赖只在 workspace 根装一次
+cd apps/web
+pnpm build:release                 # 生成不可变制品（含 release.json 里的 entry-link 口径）
+bash scripts/deploy.sh             # 按应用自己的 release.json 发布
+```
+
+`apps/*/config/deploy/release.json` 是各应用发布配置的唯一事实源（projectId、entryName、entryLink、
+appRoot 互不影响），`build:release` 与 `deploy.sh` 都只读应用自己的这份配置。新增应用不需要改根：
+根 `build` / `check` / `env:init` 都是 `pnpm -r --if-present` 委派。
 
 ## 新建真实 monorepo
 

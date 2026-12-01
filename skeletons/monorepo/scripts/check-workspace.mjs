@@ -159,7 +159,7 @@ function checkScriptsAndExports(entry, domain) {
   }
 
   if (domain === 'apps') {
-    for (const script of ['dev', 'build']) {
+    for (const script of ['dev', 'build', 'quality:check']) {
       if (typeof scripts[script] !== 'string') {
         fail(`${entry.dir}: 应用缺少 ${script} 脚本`);
       }
@@ -241,10 +241,20 @@ const rootManifest = readJson('package.json') ?? {};
 if (rootManifest.private !== true) {
   fail('根 package.json 必须声明 private: true');
 }
-for (const script of ['check', 'typecheck', 'lint', 'test', 'format:check', 'build']) {
+for (const script of ['check', 'typecheck', 'lint', 'test', 'format:check', 'build', 'env:init', 'licenses:notice']) {
   if (typeof rootManifest.scripts?.[script] !== 'string') {
     fail(`根 package.json 缺少 ${script} 聚合脚本`);
   }
+}
+
+// 编排层只做委派：根 check 必须把各应用的 quality:check 跑起来，而不是自己列举门禁。
+const rootCheck = String(rootManifest.scripts?.check ?? '');
+if (!rootCheck.includes('-r --if-present run quality:check')) {
+  fail('根 check 必须用 `pnpm -r --if-present run quality:check` 委派应用门禁，不要在根重复列举');
+}
+const rootEnvInit = String(rootManifest.scripts?.['env:init'] ?? '');
+if (!rootEnvInit.includes('-r --if-present run env:init')) {
+  fail('根 env:init 必须用 `pnpm -r --if-present run env:init` 委派，不要在根生成应用 env');
 }
 
 const rootNvmrc = existsSync(join(ROOT, '.nvmrc')) ? readFileSync(join(ROOT, '.nvmrc'), 'utf8').trim() : '';

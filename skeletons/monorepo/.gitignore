@@ -1,9 +1,30 @@
 node_modules/
+.pnpm-store/
 dist/
 coverage/
 *.tsbuildinfo
 .DS_Store
+.idea/
+*.log
 
+# 应用构建产物：monorepo 里应用自己的 .gitignore 已被剥离，统一在根声明（任意层级匹配）
+.next/
+out/
+output/
+.vite/
+.expo/
+next-env.d.ts
+expo-env.d.ts
+
+# 环境配置：只提交模板；真实取值不入库
 .env
 .env.*
 !.env.example
+!.env.mock
+!.env.*.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+.playwright-cli/

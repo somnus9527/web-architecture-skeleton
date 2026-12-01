@@ -8,11 +8,67 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 
 const ROOT = process.cwd();
 const results = [];
+
+/**
+ * 向上查找 workspace 根：含 `pnpm-workspace.yaml` 的目录；单应用项目返回 undefined。
+ *
+ * @param {string} start - 起始目录。
+ * @returns {string|undefined} workspace 根目录。
+ */
+function findWorkspaceRoot(start) {
+  let current = start;
+  for (;;) {
+    if (existsSync(join(current, 'pnpm-workspace.yaml'))) {
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    current = parent;
+  }
+}
+
+const WORKSPACE_ROOT = findWorkspaceRoot(ROOT);
+
+/**
+ * 当前是否在 workspace（monorepo）里运行的应用目录。
+ *
+ * 为真时 `.husky/` 与 `.nvmrc` 由仓库根持有，应用侧只校验自己负责的门禁。
+ */
+const isWorkspaceApp = Boolean(WORKSPACE_ROOT && WORKSPACE_ROOT !== ROOT);
+
+/**
+ * 解析可能由 workspace 根持有的文件：应用内缺失时回退到 workspace 根。
+ *
+ * monorepo 里 `.nvmrc`、`.husky/` 与策略文件由根统一持有，应用内不再保留副本。
+ *
+ * @param {string} relativePath - 相对路径。
+ * @returns {string} 绝对路径。
+ */
+function resolveWorkspaceFile(relativePath) {
+  const local = join(ROOT, relativePath);
+  if (existsSync(local) || !WORKSPACE_ROOT || WORKSPACE_ROOT === ROOT) {
+    return local;
+  }
+
+  return join(WORKSPACE_ROOT, relativePath);
+}
+
+/**
+ * 读取文件内容，缺失返回空串。
+ *
+ * @param {string} path - 绝对路径。
+ * @returns {string} 文件内容。
+ */
+function readIfExists(path) {
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
 
 /**
  * 记录一项检查结果。
@@ -121,7 +177,7 @@ check('packageManager 已固定', typeof packageJson.packageManager === 'string'
 
 const enginesNode = typeof packageJson.engines?.node === 'string' ? packageJson.engines.node : '';
 const nodeMajor = /(\d+)/u.exec(enginesNode)?.[1] ?? '';
-const nvmrc = existsSync(join(ROOT, '.nvmrc')) ? readFileSync(join(ROOT, '.nvmrc'), 'utf8').trim() : '';
+const nvmrc = readIfExists(resolveWorkspaceFile('.nvmrc')).trim();
 check('package.json 声明 engines.node', Boolean(enginesNode), enginesNode);
 check(
   '.nvmrc 与 engines.node 主版本一致',
@@ -157,27 +213,27 @@ if (isWebVariant) {
   check('package.json 含 deploy', typeof scripts.deploy === 'string');
 }
 
-check('config/policy/repo-hygiene.json 存在', existsSync(join(ROOT, 'config/policy/repo-hygiene.json')));
+check('config/policy/repo-hygiene.json 存在', existsSync(resolveWorkspaceFile('config/policy/repo-hygiene.json')));
 
-const preCommit = existsSync(join(ROOT, '.husky/pre-commit'))
-  ? readFileSync(join(ROOT, '.husky/pre-commit'), 'utf8')
-  : '';
+const preCommit = readIfExists(resolveWorkspaceFile('.husky/pre-commit'));
 check('pre-commit 调用卫生检查', /check-repo-hygiene|check-staged/u.test(preCommit));
 if (isWebVariant) {
-  check('pre-commit 调用分片安全检查', /check-staged/u.test(preCommit));
+  // monorepo 里 hook 由仓库根持有、作用于整个仓库，应用侧不重复要求；
+  // 推送时的全量门禁由根 pre-push 的 `pnpm check` 覆盖。
+  if (!isWorkspaceApp) {
+    check('pre-commit 调用分片安全检查', /check-staged/u.test(preCommit));
 
-  const commitMsg = existsSync(join(ROOT, '.husky/commit-msg'))
-    ? readFileSync(join(ROOT, '.husky/commit-msg'), 'utf8')
-    : '';
-  check('commit-msg 调用提交证据检查', /check-commit-evidence/u.test(commitMsg));
+    const commitMsg = readIfExists(resolveWorkspaceFile('.husky/commit-msg'));
+    check('commit-msg 调用提交证据检查', /check-commit-evidence/u.test(commitMsg));
+  }
 
-  const prePush = existsSync(join(ROOT, '.husky/pre-push')) ? readFileSync(join(ROOT, '.husky/pre-push'), 'utf8') : '';
-  check('pre-push 调用门禁档位', /quality:check|verify:push/u.test(prePush));
+  const prePush = readIfExists(resolveWorkspaceFile('.husky/pre-push'));
+  check('pre-push 调用门禁档位', /quality:check|verify:push|pnpm check/u.test(prePush));
   check('存在 Full / Fast / Changed 三档脚本', hasPushTiers(scripts));
   check('quality:check 串联安全扫描', /check:security/u.test(scripts['quality:check'] ?? ''));
   check('quality:check 串联共享复用检查', /check:reuse/u.test(scripts['quality:check'] ?? ''));
 } else {
-  const prePush = existsSync(join(ROOT, '.husky/pre-push')) ? readFileSync(join(ROOT, '.husky/pre-push'), 'utf8') : '';
+  const prePush = readIfExists(resolveWorkspaceFile('.husky/pre-push'));
   check('pre-push 调用门禁档位', /quality:check|verify:push|pnpm check/u.test(prePush));
   check('存在 Full / Fast / Changed 三档脚本', hasPushTiers(scripts));
 }

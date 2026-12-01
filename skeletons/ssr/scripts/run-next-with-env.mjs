@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 import process from 'node:process';
 
@@ -61,6 +62,15 @@ function loadEnvFileOrInjectedEnv(envFile) {
     if (error?.code !== 'ENOENT') {
       throw error;
     }
+  }
+
+  // CI 的干净 checkout 没有 .env.<env>：回退到同名 example，让构建在 CI 可验证。
+  // 本地不静默回退，避免拿占位值构建出「看起来是 prod」的制品。
+  const exampleFile = `${envFile}.example`;
+  if (process.env.CI && existsSync(exampleFile)) {
+    process.loadEnvFile(exampleFile);
+    process.stdout.write(`[env] ${envFile} 不存在，CI 回退使用 ${exampleFile}\n`);
+    return;
   }
 
   const expectedAppEnv = inferAppEnvFromFile(envFile);

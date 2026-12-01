@@ -108,10 +108,13 @@ metadata:
    `--dry-run`。`--backend-root` / `--no-backend` 属于 `tools/init/*` 层，由脚手架内部拼接，
    传给脚手架会报「未知参数」，不要传。
 
-5. 脚手架负责：复制、身份绑定、`git init`（默认分支 `main`）、`pnpm install`、按 `config/env/*.example` 生成各环境的
-   本地 env（不入库）、`git add`（只暂存不提交，让 `--tracked` 门禁有文件可扫）、`pnpm quality:check`。
+5. 脚手架负责：复制、身份绑定、`git init`（默认分支 `main`）、`pnpm install`、生成本地 env（不入库；
+   单应用由它自己的 `env:init` 生成，monorepo 交给各应用、根不列举应用有哪些环境）、`git add`
+   （只暂存不提交，让 `--tracked` 门禁有文件可扫），最后跑一次全量检查：单应用是
+   `pnpm quality:check`，monorepo 是 `pnpm check`（根委派各应用的 `quality:check`）。
    - 退出码 0：初始化与检查都通过。
-   - 退出码 2：初始化成功，但全量检查未通过；按输出修复后重跑 `pnpm quality:check`。
+   - 退出码 2：初始化成功，但全量检查未通过；按输出修复后重跑同一条命令（单应用
+     `pnpm quality:check`，monorepo `pnpm check`）。
    - 其他退出码：初始化失败；目标目录不会被留下半成品，临时目录已清理。
 
 6. 汇报：类型、名称、目录、默认分支、tag 与 commit、检查结果；失败时给出具体失败命令。项目结束时是

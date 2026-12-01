@@ -41,6 +41,19 @@ packages/<package-name>/src/
 - 根目录只放 workspace、工具链、统一脚本和跨包配置；业务代码必须落在 `apps/*` 或 `packages/*`。
 - 根 `package.json` 默认 `private: true`，暴露 `dev`、`build`、`check`、`lint`、`typecheck`、`format` 等聚合脚本；应用级命令保留在对应 `apps/<app-name>`。
 
+## Orchestration Contract
+
+- 根只做委派：`dev` / `build` / `typecheck` / `lint` / `test` / `format:check` / `env:init` / `check` 一律用
+  `pnpm -r --if-present run <script>` 调用子项目自己的脚本。
+- 根 `check` 只包含仓库级校验（包边界、根配置布局、仓库卫生）加一次
+  `pnpm -r --if-present run quality:check` 委派；不得在根重复列举应用门禁、不得在根生成应用 env、不得在根
+  写应用专属的 CI 步骤。
+- 每个 `apps/*` 必须提供自包含的 `quality:check`，只调用自己的脚本，不引用仅根才有的脚本；新增或删除门禁
+  只改应用，根不动。
+- 新增应用、更换应用类型只改 `apps/*` 与 `apps/*/package.json`；根 scripts、根配置与 CI 不需要跟着改。
+- 本地 env 由各应用自己的 `env:init` 负责，根 `env:init` 只是 `pnpm -r --if-present run env:init`。
+- CI 只有一条流水线：`pnpm install` 后跑 `pnpm check`；应用的构建与环境准备由应用的 `quality:check` 承担。
+
 ## Single App Versus Workspace Sharing
 
 - 单应用项目默认使用应用内 `src/shared` 作为共享域，可以包含当前应用自用的 `types`、`dto`、`tools`、`components`、`hooks`、`store` 和配置。
@@ -120,6 +133,8 @@ packages/<package-name>/src/
   共享 ESLint 配置仍由根 `eslint.config.mjs` 导出，应用内配置通过相对路径 import。
 - 跨包 path alias、package `exports`、TypeScript、lint、test、build 工具必须一致；不能只让编辑器能解析而构建失败。
 - 包内源码默认输出到 `dist` 或由目标构建器直接消费；发布型共享包应声明 `main`、`module`、`types` 和 `exports`。
+- 当前骨架采用「目标构建器直接消费」：`exports` 指向 `src`，共享包不对外发布。要改成发布（dist）时再补
+  `main` / `types` / `files` 与构建脚本，不要只改一半。
 - 若使用 TypeScript project references、Nx、changesets 或独立发布流程，需要在 handoff 中说明原因、命令和缓存/发布边界；不要默认引入重型编排工具。
 - 应优先用 workspace 级 `check` 聚合 lint、typecheck、format、contract check；再按影响范围运行 app/package 窄验证。
 

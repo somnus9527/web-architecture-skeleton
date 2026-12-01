@@ -11,7 +11,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -48,18 +48,19 @@ const BUILD_ARTIFACTS = new Set(['node_modules', '.next', 'dist', 'next-env.d.ts
 /** 本地环境文件不随骨架复制，只保留 *.example 与模板自带的 .env.mock。 */
 const LOCAL_ENV_FILE = /^\.env(?:\.(?:dev|test|prod|local))?$/u;
 
-/** 由 workspace 根统一接管的 npm scripts。 */
-const HOISTED_SCRIPTS = ['prepare', 'quality:check', 'check:hygiene', 'check:gates'];
+/** 由 workspace 根统一接管的 npm scripts；其余脚本一律留在应用内，根只做 `-r` 委派。 */
+const HOISTED_SCRIPTS = ['prepare'];
 
 /**
  * 解析命令行参数。
  *
- * @returns {{dryRun: boolean, install: boolean, id: string, target: string, apps: Array<{variant: string, name: string}>}} 参数。
+ * @returns {{dryRun: boolean, install: boolean, nextStep: boolean, id: string, target: string, apps: Array<{variant: string, name: string}>}} 参数。
  */
 function parseArguments() {
   const argumentList = process.argv.slice(2);
   let dryRun = false;
   let install = true;
+  let nextStep = true;
   let id;
   let target;
   const apps = [];
@@ -70,6 +71,9 @@ function parseArguments() {
       dryRun = true;
     } else if (argument === '--no-install') {
       install = false;
+    } else if (argument === '--no-next-step') {
+      // 脚手架调用时由上层继续安装与检查，这里不再打印「下一步」。
+      nextStep = false;
     } else if (argument === '--id' || argument === '--target' || argument === '--app') {
       const value = argumentList[index + 1];
       if (!value || value.startsWith('--')) {
@@ -118,7 +122,7 @@ function parseArguments() {
     duplicated.add(app.name);
   }
 
-  return { dryRun, install, id, target: resolve(process.cwd(), target), apps };
+  return { dryRun, install, nextStep, id, target: resolve(process.cwd(), target), apps };
 }
 
 /**
@@ -138,7 +142,9 @@ function keepEntry(skeletonRoot, source) {
   if (BUILD_ARTIFACTS.has(first)) {
     return false;
   }
-  if (LOCAL_ENV_FILE.test(relativePath)) {
+  // 按文件名判断：骨架工作区里可能有 test/dev 跑出来的本地 env（gitignore 过，但仍在磁盘上），
+  // 它们不能跟着复制进派生项目，否则会被 env:init 当成「已存在」保留下来。
+  if (LOCAL_ENV_FILE.test(basename(source))) {
     return false;
   }
 
@@ -361,7 +367,7 @@ function initializeWorkspaceRoot(target, id) {
   }
 }
 
-const { dryRun, install, id, target, apps } = parseArguments();
+const { dryRun, install, nextStep, id, target, apps } = parseArguments();
 
 if (!existsSync(MONOREPO_SKELETON)) {
   throw new Error(`找不到 ${MONOREPO_SKELETON}，请在骨架仓库内运行本脚本。`);
@@ -411,4 +417,8 @@ if (install) {
   }
 }
 
-process.stdout.write(`\n完成：${target}\n下一步：cd ${target} && pnpm install && pnpm check\n`);
+if (nextStep) {
+  process.stdout.write(`\n完成：${target}\n下一步：cd ${target} && pnpm install && pnpm check\n`);
+} else {
+  process.stdout.write(`\n已生成 workspace：${target}\n`);
+}

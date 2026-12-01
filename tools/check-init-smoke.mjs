@@ -251,6 +251,47 @@ function checkMonorepo() {
       }
     }
 
+    // 编排层契约：根只委派，应用的聚合脚本不能被 hoist 删掉，否则根没有门禁可委派。
+    const rootCheck = String(rootManifest.scripts?.check ?? '');
+    if (!rootCheck.includes('-r --if-present run quality:check')) {
+      failures.push('monorepo: 根 check 必须委派 pnpm -r --if-present run quality:check');
+    }
+    const rootEnvInit = String(rootManifest.scripts?.['env:init'] ?? '');
+    if (!rootEnvInit.includes('-r --if-present run env:init')) {
+      failures.push('monorepo: 根 env:init 必须委派 pnpm -r --if-present run env:init');
+    }
+
+    // 生成物不进格式门禁，env 模板必须可入库。
+    const prettierIgnore = readFileSync(join(target, '.prettierignore'), 'utf8');
+    for (const pattern of ['**/THIRD_PARTY_NOTICES.md', '**/docs/error-codes.md', '.agents/init-report.json']) {
+      if (!prettierIgnore.includes(pattern)) {
+        failures.push(`monorepo: 根 .prettierignore 缺少 ${pattern}（生成物会被格式门禁改写）`);
+      }
+    }
+    const gitignore = readFileSync(join(target, '.gitignore'), 'utf8');
+    for (const pattern of ['!.env.mock', '!.env.*.example']) {
+      if (!gitignore.includes(pattern)) {
+        failures.push(`monorepo: 根 .gitignore 缺少 ${pattern} 例外（应用 env 模板会被忽略）`);
+      }
+    }
+
+    // 应用侧聚合脚本仍在，且应用自己的配置检查器认得 workspace 布局。
+    for (const directory of ['apps/web', 'apps/site']) {
+      const manifest = JSON.parse(readFileSync(join(target, directory, 'package.json'), 'utf8'));
+      if (typeof manifest.scripts?.['quality:check'] !== 'string') {
+        failures.push(`${directory}: 应用 quality:check 被 hoist 删除`);
+      }
+    }
+
+    try {
+      execFileSync(process.execPath, [join(target, 'apps', 'web', 'scripts', 'check-config-layout.mjs')], {
+        cwd: join(target, 'apps', 'web'),
+        stdio: 'pipe',
+      });
+    } catch {
+      failures.push('apps/web: monorepo 下 check:config 未通过（应用检查器未识别 workspace 布局）');
+    }
+
     const appTsconfigs = readdirSync(join(target, 'apps', 'web')).filter((name) => /^tsconfig.*\.json$/u.test(name));
     const inherited = appTsconfigs.some((name) =>
       readFileSync(join(target, 'apps', 'web', name), 'utf8').includes('../../config/typescript/tsconfig.base.json'),

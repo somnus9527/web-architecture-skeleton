@@ -17,3 +17,6 @@ THIRD_PARTY_NOTICES.md
 
 # 生成产物：由 pnpm error-codes:table 维护
 docs/error-codes.md
+
+# 初始化生成记录（脚手架写入，不参与格式门禁）
+.agents/init-report.json

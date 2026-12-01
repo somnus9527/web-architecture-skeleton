@@ -275,22 +275,28 @@ function copySkeleton(source, destination) {
  * 按模板生成本地 env 文件。
  *
  * 骨架只提交 `config/env/.env.<env>.example`；构建与测试需要真实文件，而 `.gitignore` 不提交
- * 它们，所以初始化后必须补一步。env 名称从模板推导，不写死：SPA/SSR 是 dev/test/prod，
- * RN 是 development/mock/production/staging/test（映射在各自的 `init-local-env.mjs` 里）。
- * 用 `--force` 覆盖：骨架工作区可能残留被忽略的本地 env，复制过来的旧值不能带进新项目；
- * 目标目录是临时 staging，不存在覆盖用户文件的问题。没有 `config/env` 或没有 `env:init` 脚本
- * （如 monorepo 根）直接返回。
+ * 它们，所以初始化后必须补一步。env 名称由各应用自己决定（SPA/SSR 是 dev/test/prod，RN 是
+ * development/mock/production/staging/test），这里不写死、也不枚举应用。
  *
- * 这里用 `node <script>` 而不是 `pnpm env:init`：`pnpm run` 在缺少 `node_modules` 时会先自动安装
- * 依赖（`--no-install` 与冒烟测试因此会联网跑几分钟），脚本路径仍从 `package.json` 的 `env:init`
- * 解析，保持单一来源。
+ * - 单应用：直接跑它自己的 `env:init` 脚本（不带参数 = 生成该应用的全部环境），`--force` 覆盖
+ *   骨架工作区里残留的本地 env。
+ * - monorepo：根不生成、也不枚举应用，改用 `pnpm -r --if-present run env:init` 委派给各应用。
+ *
+ * 单应用用 `node <script>` 而不是 `pnpm env:init`：`pnpm run` 在缺少 `node_modules` 时会先自动
+ * 安装依赖（`--no-install` 与冒烟测试因此会联网跑几分钟）。委派必须走 pnpm，所以只在依赖已装好
+ * 时执行。
  *
  * @param {string} target - 项目根目录。
+ * @param {{installed: boolean}} options - 是否已执行 pnpm install。
  * @returns {void}
  */
-function initLocalEnvironments(target) {
-  const envDirectory = join(target, 'config', 'env');
-  if (!existsSync(envDirectory)) {
+function initLocalEnvironments(target, { installed }) {
+  if (existsSync(join(target, 'apps')) && existsSync(join(target, 'pnpm-workspace.yaml'))) {
+    if (!installed) {
+      process.stderr.write('未安装依赖，跳过各应用的本地 env 生成；安装后执行 pnpm env:init。\n');
+      return;
+    }
+    run('pnpm', ['-r', '--if-present', 'run', 'env:init'], target);
     return;
   }
 
@@ -305,13 +311,31 @@ function initLocalEnvironments(target) {
     return;
   }
 
-  const environments = readdirSync(envDirectory)
-    .map((file) => /^\.env\.([a-z][a-z0-9-]*)\.example$/u.exec(file)?.[1])
-    .filter(Boolean);
+  run(process.execPath, [join(target, script), '--force'], target);
+}
 
-  for (const environment of environments) {
-    run(process.execPath, [join(target, script), environment, '--force'], target);
+/**
+ * 重新生成依赖许可清单。
+ *
+ * monorepo 模板不带 lockfile，初始化时按当前 registry 解析依赖，实际装到的版本可能与本应用
+ * 骨架里提交的 `THIRD_PARTY_NOTICES.md` 不一致；`check:licenses` 会因此失败。这一步由各应用
+ * 自己的 `licenses:notice` 重新生成，根只做委派。
+ *
+ * @param {string} target - 项目根目录。
+ * @param {{installed: boolean}} options - 是否已执行 pnpm install。
+ * @returns {void}
+ */
+function refreshDependencyNotices(target, { installed }) {
+  if (!installed) {
+    return;
   }
+
+  const isWorkspace = existsSync(join(target, 'apps')) && existsSync(join(target, 'pnpm-workspace.yaml'));
+  if (!isWorkspace) {
+    return;
+  }
+
+  run('pnpm', ['-r', '--if-present', 'run', 'licenses:notice'], target);
 }
 
 /**
@@ -378,6 +402,7 @@ function main() {
         '--target',
         staging,
         '--no-install',
+        '--no-next-step',
       ];
       for (const app of apps) {
         args.push('--app', app);
@@ -449,7 +474,8 @@ function main() {
       run('pnpm', ['install'], target);
     }
 
-    initLocalEnvironments(target);
+    initLocalEnvironments(target, { installed: !options['no-install'] });
+    refreshDependencyNotices(target, { installed: !options['no-install'] });
 
     // 门禁里的 `--tracked` 检查走 `git ls-files`：没有提交、也没暂存时索引为空，它们会扫 0 个文件
     // 后打印「通过」。暂存（不提交）让这些门禁真正覆盖生成源码，同时保住「脚手架不代提交」的边界。

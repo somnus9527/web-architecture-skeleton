@@ -25,20 +25,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Workspace boundaries
-        run: pnpm check:workspace
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Test
-        run: pnpm test
-
-      - name: Format
-        run: pnpm format:check
-
-      - name: Build
-        run: pnpm build
+      # 根只做两件事：跑 workspace 级校验，然后把门禁委派给各应用自己的 quality:check。
+      # 新增应用、换应用类型、加减门禁都只改应用自己，这里不动。
+      - name: Check
+        run: pnpm check

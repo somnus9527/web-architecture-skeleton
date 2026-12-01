@@ -1,7 +1,28 @@
 node_modules
+.pnpm-store
 dist
 coverage
 pnpm-lock.yaml
+*.tsbuildinfo
 
 # 物化产物：格式由 rules/ 源保证
 **/docs/rules/
+
+# 应用生成物：由 pnpm licenses:notice / error-codes:table 维护，禁止格式化
+**/THIRD_PARTY_NOTICES.md
+**/docs/error-codes.md
+
+# 应用构建产物（构建器各自的缓存与产出）
+**/.next
+**/.expo
+**/.vite
+**/out
+**/output
+**/test-results
+**/playwright-report
+**/blob-report
+**/.playwright-cli
+**/next-env.d.ts
+
+# 初始化生成记录
+.agents/init-report.json

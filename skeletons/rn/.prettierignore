@@ -8,3 +8,6 @@ expo-env.d.ts
 
 # 物化产物：格式由 rules/ 源保证
 docs/rules/
+
+# 初始化生成记录（脚手架写入，不参与格式门禁）
+.agents/init-report.json

@@ -10,7 +10,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { basename, extname } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import process from 'node:process';
 
 const CONFIG_PATH = 'config/policy/repo-hygiene.json';
@@ -69,16 +69,58 @@ const DEFAULT_CONFIG = {
 };
 
 /**
+ * 向上查找 workspace 根：含 `pnpm-workspace.yaml` 的目录。
+ *
+ * @param {string} start - 起始目录。
+ * @returns {string|undefined} workspace 根目录。
+ */
+function findWorkspaceRoot(start) {
+  let current = start;
+  for (;;) {
+    if (existsSync(join(current, 'pnpm-workspace.yaml'))) {
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    current = parent;
+  }
+}
+
+/**
+ * 解析策略文件路径：应用内缺失时回退到 workspace 根（monorepo 里策略文件由根持有）。
+ *
+ * @returns {string|undefined} 策略文件路径。
+ */
+function resolveConfigPath() {
+  if (existsSync(CONFIG_PATH)) {
+    return CONFIG_PATH;
+  }
+
+  const workspaceRoot = findWorkspaceRoot(process.cwd());
+  if (workspaceRoot && workspaceRoot !== process.cwd()) {
+    const candidate = join(workspaceRoot, CONFIG_PATH);
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return undefined;
+}
+
+/**
  * 读取配置并与默认值合并。
  *
  * @returns {typeof DEFAULT_CONFIG} 生效配置。
  */
 function loadConfig() {
-  if (!existsSync(CONFIG_PATH)) {
+  const configPath = resolveConfigPath();
+  if (!configPath) {
     return DEFAULT_CONFIG;
   }
 
-  const raw = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
+  const raw = JSON.parse(readFileSync(configPath, 'utf8'));
   const config = { ...DEFAULT_CONFIG, ...raw };
 
   return config;
