@@ -143,7 +143,7 @@ async function checkRobots() {
   const text = await response.text();
   expect(response.status === 200, `/robots.txt 期望 200，实际 ${response.status}`);
   expect(text.includes('/login'), '/robots.txt 未屏蔽 /login');
-  expect(text.includes('/ssr-app-api/'), '/robots.txt 未屏蔽 BFF');
+  expect(text.includes('/ssr-api/'), '/robots.txt 未屏蔽 BFF');
   expect(!/\/(?:zh-CN|en-US)/u.test(text), '/robots.txt 不得屏蔽语言前缀');
 }
 

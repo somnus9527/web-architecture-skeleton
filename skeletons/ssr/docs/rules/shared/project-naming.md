@@ -64,7 +64,8 @@ PM2 应用名默认由 `PROJECT_ID` 派生，可用 `PM2_APP_NAME` 覆盖。日�
 
 ## Placeholder Values
 
-当前 SSR 骨架使用以下占位值，初始化时必须替换：
+当前 SSR 骨架使用以下占位值，初始化时必须替换。**BFF 前缀固定为 `/ssr-api`，不在占位表里**：它属于变体级契约，
+不随项目 ID 变化，也不与后端服务占用的 `/api/**` 冲突。
 
 | Variable                  | Placeholder                |
 | ------------------------- | -------------------------- |
@@ -72,7 +73,6 @@ PM2 应用名默认由 `PROJECT_ID` 派生，可用 `PM2_APP_NAME` 覆盖。日�
 | `<project-id>`            | `ssr-app`                  |
 | `<project-snake>`         | `ssr_app`                  |
 | `<frontend-package-name>` | `ssr-app-web`              |
-| `<frontend-bff-prefix>`   | `ssr-app-api`              |
 
 复制为正式应用后执行：
 

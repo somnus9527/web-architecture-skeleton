@@ -106,7 +106,7 @@ src/app/
   global-not-found.tsx          ← **已作废**（第三次修订已删除该文件与 `experimental.globalNotFound`；路由层 404 由根级 not-found.tsx 在根 layout 内承运）
   (auth)/login/**               ← 不变；保留 cookie 式语言切换，作为非公开页能力入口
   (app)/showcase-console/**     ← 不变
-  ssr-app-api/**                ← 不变
+  ssr-api/**                ← 不变
   robots.ts sitemap.ts manifest.ts icon.svg opengraph-image.tsx not-found.tsx error.tsx global-error.tsx
 ```
 
@@ -114,7 +114,7 @@ SEO 基建文件必须留在根：`/robots.txt`、`/sitemap.xml` 只能在 origi
 `opengraph-image` 是站点级资源，放进 `[locale]` 会产出 `/zh-CN/sitemap.xml` 这类无效地址。
 
 依赖的 Next 路由优先级：静态段优先于动态段，因此 `/login`、`/showcase-console`、
-`/ssr-app-api/**` 仍命中各自的静态路由，不会被 `[locale]` 吃掉。
+`/ssr-api/**` 仍命中各自的静态路由，不会被 `[locale]` 吃掉。
 
 ## 新增 / 改动落点
 
@@ -131,7 +131,7 @@ SEO 基建文件必须留在根：`/robots.txt`、`/sitemap.xml` 只能在 origi
 
 ## 非公开页不变清单
 
-`(auth)/login/**`、`(app)/showcase-console/**`、`ssr-app-api/**`、鉴权 cookie 链、`setLocaleAction`、
+`(auth)/login/**`、`(app)/showcase-console/**`、`ssr-api/**`、鉴权 cookie 链、`setLocaleAction`、
 noindex 边界、BFF / gateway / adapter / service 全部不变。实际变化只有两点：
 
 1. 非公开页不可能出现语言前缀（`/zh-CN/login` = 404）；
@@ -156,9 +156,9 @@ noindex 边界、BFF / gateway / adapter / service 全部不变。实际变化�
 | `GET /fr`、`/zh-cn`、`/zh-CN/login`、`/zh-CN/whatever` | 404                                                                                    |
 | `GET /login`                                           | 200，无前缀，`<meta name="robots" content="noindex">`，语言随 cookie/`Accept-Language` |
 | `GET /showcase-console`（无 session）                  | 307 → `/login`                                                                         |
-| `GET /ssr-app-api/health`                              | 200                                                                                    |
+| `GET /ssr-api/health`                              | 200                                                                                    |
 | `GET /sitemap.xml`                                     | 2 条 URL，每条带 3 个 alternates                                                       |
-| `GET /robots.txt`                                      | 屏蔽 `/login`、`/showcase-console`、`/ssr-app-api/`，无语言前缀屏蔽                    |
+| `GET /robots.txt`                                      | 屏蔽 `/login`、`/showcase-console`、`/ssr-api/`，无语言前缀屏蔽                    |
 | `cookie: ssr_app_locale=en-US` + `GET /zh-CN`          | 仍为中文（URL 优先）                                                                   |
 | `Accept-Language: zh-CN` + `GET /`                     | 仍 308 → `/en-US`（不依赖 header）                                                     |
 | 公开页切换                                             | URL 变化且语言正确，无 hydration warning，cookie 同步写入                              |

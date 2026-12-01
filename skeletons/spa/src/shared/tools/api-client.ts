@@ -142,7 +142,7 @@ export async function apiRequest<TData>(path: string, init: RequestInit = {}): P
       ...init,
       /**
        * 会话凭证只由同源 HttpOnly cookie 承载；不读取、不注入任何 token。
-       * SPA 与网关不同域时由 Nginx 同源反代 /api/，因此默认 same-origin 即可。
+       * SPA 与网关不同域时由 Nginx 同源反代 /spa-api/（后端仍是 /api/**），因此默认 same-origin 即可。
        */
       credentials: init.credentials ?? 'same-origin',
       headers,

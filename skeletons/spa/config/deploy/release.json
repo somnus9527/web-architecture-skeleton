@@ -9,5 +9,6 @@
   "webRoot": "/var/www",
   "appRoot": "/srv/spa-app",
   "apiUpstream": "http://127.0.0.1:8080",
+  "apiUpstreamPath": "/api",
   "publicHost": "app.example.com"
 }

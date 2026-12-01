@@ -4,7 +4,7 @@ vi.mock('@/shared/config/deployment-version', () => ({
   getDeploymentVersion: vi.fn(() => 'release-next'),
 }));
 
-import { GET } from '@/app/ssr-app-api/version/route';
+import { GET } from '@/app/ssr-api/version/route';
 
 describe('frontend version route', () => {
   it('returns the active release id without allowing caches', async () => {

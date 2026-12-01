@@ -6,7 +6,7 @@
   "entryName": "ssr-app",
   "releaseModel": "symlink",
   "appRoot": "/opt/ssr-app",
-  "bffPrefix": "/ssr-app-api",
+  "bffPrefix": "/ssr-api",
   "appUpstream": "http://127.0.0.1:3001",
   "publicHost": "app.example.com"
 }

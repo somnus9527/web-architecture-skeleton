@@ -1,5 +1,5 @@
-import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,8 @@ function readRootArgument() {
 const ROOT_DIRECTORY = resolve(readRootArgument() ?? process.cwd());
 const PLACEHOLDER_PROJECT_ID = 'ssr-app';
 const PLACEHOLDER_APP_NAME = `${PLACEHOLDER_PROJECT_ID}-web`;
-const ROUTE_DIRECTORY = join('src', 'app', `${PLACEHOLDER_PROJECT_ID}-api`);
+// BFF 路由目录固定为 src/app/ssr-api，不再由项目 ID 派生：前缀是变体级契约，初始化时不重命名。
+const ROUTE_DIRECTORY = join('src', 'app', 'ssr-api');
 const RUNTIME_IDENTITY_FILES = [
   '.agents/verification.md',
   'config/env/.env.example',
@@ -25,8 +26,11 @@ const RUNTIME_IDENTITY_FILES = [
   'config/env/.env.test.example',
   'config/env/.env.prod.example',
   'config/deploy/ecosystem.config.cjs',
+  '.github/workflows/check.yml',
   'mock/openapi.yaml',
   'package.json',
+  'scripts/check-seo-routing.mjs',
+  'scripts/check-seo-runtime.mjs',
   'scripts/deploy.sh',
   'src/app/manifest.ts',
   'src/app/opengraph-image.tsx',
@@ -36,7 +40,10 @@ const RUNTIME_IDENTITY_FILES = [
   'src/bff/shared/server-config.ts',
   'src/i18n/locale-config.ts',
   'src/locale/en-US.json',
+  'src/shared/navigation/public-route-visibility.json',
   'src/shared/runtime/frontend-version-watcher.tsx',
+  'src/shared/seo/og-image.ts',
+  'src/test/architecture/public-locale-routing.test.ts',
   'src/test/app/frontend-version-route.test.ts',
   'src/test/architecture/route-prefix-boundary.test.ts',
   'src/test/architecture/seo-boundary.test.ts',
@@ -162,7 +169,8 @@ distributedLock: disabled
 backgroundWorker: disabled
 messageQueue: disabled
 scheduledJobs: disabled`,
-    bffPrefix: `/${projectId}-api`,
+    // 固定前缀：与后端服务占用的 /api/** 区分，且不随项目改名而变化。
+    bffPrefix: '/ssr-api',
     entryName: projectId,
     appRoot: `/opt/${projectId}`,
     appUpstream: 'http://127.0.0.1:3001',
@@ -238,8 +246,6 @@ function replaceRuntimeIdentity(values, dryRun) {
     ['SSR Application', values.appName],
     ['SSR App', values.appName],
     ['ssr-app-web', values.appName],
-    ['/ssr-app-api', values.bffPrefix],
-    ['ssr-app-api', values.bffPrefix.slice(1)],
     ['ssr_app', values.projectSnake],
     ['ssr-app', values.projectId],
   ];
@@ -475,13 +481,13 @@ function updateAgents(source, values) {
   let updated = replaceRequired(source, skeletonState, projectState, 'AGENTS.md');
   updated = replaceRequired(
     updated,
-    '- BFF Route Handler 默认使用 `/<project-id>-api/**`，不得直接占用 `/api/**`。',
-    `- BFF Route Handler 使用 \`${values.bffPrefix}/**\`，不得直接占用 \`/api/**\`。`,
+    '- BFF Route Handler 固定使用 `/ssr-api/**`：前缀不随项目 ID 变化，避免与后端服务占用的 `/api/**` 冲突。',
+    `- BFF Route Handler 使用 \`${values.bffPrefix}/**\`（固定前缀），不得直接占用 \`/api/**\`。`,
     'AGENTS.md',
   );
   updated = replaceRequired(
     updated,
-    '- 当前骨架的 `ssr-app`、`ssr-app-web`、`ssr_app_auth` 和 `/ssr-app-api` 都是待替换占位值。',
+    '- 当前骨架的 `ssr-app`、`ssr-app-web`、`ssr_app_auth` 是待替换占位值；`/ssr-api` 是固定前缀，不参与替换。',
     `- 当前项目使用 \`${values.projectSnake}_auth\` 认证 cookie 和 \`${values.logDirectory}\` PM2 日志目录。`,
     'AGENTS.md',
   );
@@ -537,37 +543,86 @@ function updateProjectDocuments(values, dryRun) {
 }
 
 /**
- * 校验并返回正式 BFF Route Handler 目录。
- *
- * @param {string} projectId - 基础项目 ID。
- * @returns {string} 新 Route Handler 目录相对路径。
+ * 初始化后必须清零占位值的目录；`docs/**` 不在其中——那是给骨架维护者看的说明，
+ * 初始化清单本身需要继续描述占位值。
  */
-function getBffRouteDirectory(projectId) {
-  const targetDirectory = join('src', 'app', `${projectId}-api`);
-  if (statSync(join(ROOT_DIRECTORY, targetDirectory), { throwIfNoEntry: false })) {
-    throw new Error(`目标 BFF 路由目录已存在: ${targetDirectory}`);
+const IDENTITY_SCAN_DIRECTORIES = ['.agents', '.github', 'config', 'e2e', 'mock', 'scripts', 'src'];
+
+/**
+ * 初始化后必须清零占位值的根文件。
+ *
+ * 不含 `AGENTS.md` / `README.md`：它们是文档，初始化清单的文件名本身就带占位值
+ * （`docs/initialization/ssr-project-initialization.md`），把它当身份残留会逼着改坏链接。
+ */
+const IDENTITY_SCAN_ROOT_FILES = ['eslint.config.js', 'next.config.ts', 'package.json', 'tsconfig.json'];
+
+/**
+ * 只扫描文本类扩展名，避免把制品或二进制读进内存。
+ */
+const IDENTITY_SCAN_EXTENSIONS = new Set([
+  '.cjs',
+  '.css',
+  '.js',
+  '.json',
+  '.md',
+  '.mjs',
+  '.sh',
+  '.ts',
+  '.tsx',
+  '.yaml',
+  '.yml',
+]);
+
+/**
+ * 收集所有必须清零占位值的文件。
+ *
+ * @returns {string[]} POSIX 风格的仓库相对路径。
+ */
+function listIdentityScanFiles() {
+  const relativePaths = [...IDENTITY_SCAN_ROOT_FILES];
+
+  for (const directory of IDENTITY_SCAN_DIRECTORIES) {
+    const absoluteDirectory = join(ROOT_DIRECTORY, directory);
+    if (!statSync(absoluteDirectory, { throwIfNoEntry: false })) {
+      continue;
+    }
+
+    for (const entry of readdirSync(absoluteDirectory, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !IDENTITY_SCAN_EXTENSIONS.has(extname(entry.name))) {
+        continue;
+      }
+
+      const parentPath = entry.parentPath ?? entry.path;
+      relativePaths.push(join(parentPath, entry.name).slice(ROOT_DIRECTORY.length + 1).split(sep).join('/'));
+    }
   }
 
-  return targetDirectory;
+  return relativePaths;
 }
 
 /**
- * 确认运行时代码和环境示例中不再残留骨架身份。
+ * 确认运行时代码、配置和门禁脚本中不再残留骨架身份。
+ *
+ * 扫描范围大于 `RUNTIME_IDENTITY_FILES`：白名单漏一个文件，这里的断言就会失败，
+ * 而不是让派生项目带着半截占位值跑起来。
  *
  * @returns {void}
  */
 function assertNoRuntimePlaceholders() {
-  const leftovers = RUNTIME_IDENTITY_FILES.filter((relativePath) => {
+  const leftovers = listIdentityScanFiles().filter((relativePath) => {
     const source = readFileSync(join(ROOT_DIRECTORY, relativePath), 'utf8');
     return (
       source.includes(PLACEHOLDER_APP_NAME) ||
-      source.includes('/ssr-app-api') ||
+      source.includes(PLACEHOLDER_PROJECT_ID) ||
       source.includes('ssr_app') ||
       source.includes('SSR Application Skeleton')
     );
   });
+
   if (leftovers.length > 0) {
-    throw new Error(`初始化后仍有运行时占位值: ${leftovers.join(', ')}`);
+    const preview = leftovers.slice(0, 10).join(', ');
+    const suffix = leftovers.length > 10 ? ` 等 ${leftovers.length} 个文件` : '';
+    throw new Error(`初始化后仍有运行时占位值: ${preview}${suffix}`);
   }
 }
 
@@ -580,12 +635,10 @@ function initializeProject() {
   const { dryRun, projectId, backendRoot, packageName } = parseArguments();
   const values = deriveProjectValues(projectId, backendRoot, packageName);
   assertPristineSkeleton();
-  const routeDirectory = getBffRouteDirectory(projectId);
   const changedFiles = [...replaceRuntimeIdentity(values, dryRun), ...updateProjectDocuments(values, dryRun)];
 
   if (!dryRun) {
     assertNoRuntimePlaceholders();
-    renameSync(join(ROOT_DIRECTORY, ROUTE_DIRECTORY), join(ROOT_DIRECTORY, routeDirectory));
   }
 
   process.stdout.write(
@@ -596,7 +649,7 @@ function initializeProject() {
       `delivery-doc-root: ${values.deliveryDocRoot}\n` +
       `bff-prefix: ${values.bffPrefix}\n` +
       `log-directory: ${values.logDirectory}\n` +
-      `route-directory: ${routeDirectory}\n` +
+      `route-directory: ${ROUTE_DIRECTORY}\n` +
       `changed-files: ${changedFiles.length}\n` +
       changedFiles.map((filePath) => `- ${filePath}\n`).join(''),
   );

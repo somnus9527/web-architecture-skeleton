@@ -144,7 +144,7 @@ function checkFiles() {
     fail('不得启用 experimental.globalNotFound');
   }
 
-  for (const dir of ['(auth)', '(app)', 'ssr-app-api']) {
+  for (const dir of ['(auth)', '(app)', 'ssr-api']) {
     for (const file of walk(join(APP_DIR, dir))) {
       if (file.includes('[locale]')) fail(`非公开区不得出现 [locale]: ${normalizePath(file)}`);
     }

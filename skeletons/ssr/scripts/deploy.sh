@@ -129,13 +129,13 @@ read_release_config() {
   while IFS='=' read -r key value; do
     [[ -n "$key" ]] || continue
     case "$key" in
-      variant|projectId|entryName|appRoot|webRoot|releaseModel|basePath|bffPrefix|apiUpstream|appUpstream|publicHost)
+      variant|projectId|entryName|appRoot|webRoot|releaseModel|basePath|bffPrefix|apiUpstream|apiUpstreamPath|appUpstream|publicHost)
         printf -v "CFG_${key}" '%s' "$value" ;;
     esac
   done < <(node -e '
     const fs = require("node:fs");
     const config = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-    const keys = ["variant", "projectId", "entryName", "appRoot", "webRoot", "releaseModel", "basePath", "bffPrefix", "apiUpstream", "appUpstream", "publicHost"];
+    const keys = ["variant", "projectId", "entryName", "appRoot", "webRoot", "releaseModel", "basePath", "bffPrefix", "apiUpstream", "apiUpstreamPath", "appUpstream", "publicHost"];
     for (const key of keys) {
       const value = config[key];
       if (value !== undefined && value !== null && value !== "") process.stdout.write(`${key}=${value}\n`);

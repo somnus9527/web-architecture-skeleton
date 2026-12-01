@@ -19,11 +19,11 @@ pnpm build:dist:prod
 
 1. 使用 `pnpm dev` 同时启动 Prism 与 Next.js。
 2. 验证 `/` 返回服务端 HTML，并包含 showcase 数据。
-3. 验证 `/robots.txt` 屏蔽 `/ssr-app-api/`。
+3. 验证 `/robots.txt` 屏蔽 `/ssr-api/`。
 4. 验证 `/sitemap.xml` 只包含公开可索引页面。
 5. 验证 `/manifest.webmanifest` 和 `/icon.svg` 可访问。
-6. 验证 `/ssr-app-api/health` 返回稳定 JSON 和 `no-store`。
-7. 验证 `/ssr-app-api/showcase` 返回统一信封和 request id。
+6. 验证 `/ssr-api/health` 返回稳定 JSON 和 `no-store`。
+7. 验证 `/ssr-api/showcase` 返回统一信封和 request id。
 8. 验证 `/showcase-console` 未登录时跳转 `/login`，认证区和工具区 metadata 为 `noindex`。
 
 ## Process Cleanup

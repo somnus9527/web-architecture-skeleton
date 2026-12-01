@@ -6,7 +6,7 @@ import { LOG_EVENTS } from '@/shared/observability/events';
 import { clientLogger } from '@/shared/logger/client-logger';
 import { reloadBrowserPage } from '@/shared/utils/reload-browser-page';
 
-const VERSION_ENDPOINT = '/ssr-app-api/version';
+const VERSION_ENDPOINT = '/ssr-api/version';
 const VERSION_CHECK_INTERVAL_MS = 60_000;
 const VERSION_CONFIRM_DELAY_MS = 4_000;
 /**

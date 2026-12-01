@@ -146,6 +146,7 @@ function deriveProjectValues(projectId, backendRoot, packageName) {
     appRoot: `/srv/${projectId}`,
     webRoot: '/var/www',
     apiUpstream: 'http://127.0.0.1:8080',
+    apiUpstreamPath: '/api',
     publicHost: 'app.example.com',
     versionChannel: `${projectId}-frontend-version`,
     versionStorageKey: `${projectId}:last-refreshed-version`,
@@ -464,7 +465,7 @@ OpenAPI/Prism 和 Vitest。
 
 - SPA 与 SSR 统一只接受 HttpOnly + Secure + SameSite=Lax 的会话 cookie；不提供 Bearer、
   localStorage、sessionStorage 或 JS 可读 cookie 的回退方案。
-- 网关与页面不同域时，由 Nginx 把 /api/ 同源反代到网关；浏览器不直连网关域名。
+- 网关与页面不同域时，由 Nginx 把 /spa-api/ 同源反代到网关（后端仍是 /api/**）；浏览器不直连网关域名。
 - 登录响应与 /auth/session 只返回最小用户标识，不返回 token；刷新后由 /auth/session 水合。
 - API upstream、正式域名和 Nginx server name 由发布环境另行绑定。
 
@@ -514,6 +515,7 @@ function updateProjectDocuments(values, dryRun) {
       webRoot: values.webRoot,
       appRoot: values.appRoot,
       apiUpstream: values.apiUpstream,
+      apiUpstreamPath: values.apiUpstreamPath,
       publicHost: values.publicHost,
     },
     null,

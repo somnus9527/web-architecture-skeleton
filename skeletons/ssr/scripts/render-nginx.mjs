@@ -131,14 +131,20 @@ function validateReleaseConfig(config) {
       if (typeof config.apiUpstream !== 'string' || !/^https?:\/\//u.test(config.apiUpstream)) {
         errors.push('apiUpstream 必须是 http(s) URL 或留空。');
       }
+      const upstreamPath = config.apiUpstreamPath;
+      if (
+        upstreamPath !== undefined &&
+        upstreamPath !== null &&
+        (typeof upstreamPath !== 'string' || (upstreamPath !== '' && (!upstreamPath.startsWith('/') || upstreamPath.endsWith('/'))))
+      ) {
+        errors.push('apiUpstreamPath 必须是空串或 /<path> 形式（不以 / 结尾）。');
+      }
     }
   }
 
   if (config.variant === 'ssr') {
-    if (typeof config.bffPrefix !== 'string' || !/^\/[a-z0-9]+(?:-[a-z0-9]+)*-api$/u.test(config.bffPrefix)) {
-      errors.push('bffPrefix 必须是 /<entry-name>-api 形式。');
-    } else if (config.bffPrefix !== `/${config.entryName}-api`) {
-      errors.push('bffPrefix 必须与 entryName 一致：/<entry-name>-api。');
+    if (config.bffPrefix !== '/ssr-api') {
+      errors.push('bffPrefix 固定为 /ssr-api：前缀是变体级契约，不随项目 ID 变化。');
     }
     if (typeof config.appUpstream !== 'string' || !/^https?:\/\//u.test(config.appUpstream)) {
       errors.push('appUpstream 必须是 http(s) URL。');
@@ -291,6 +297,27 @@ function loadConfig(relativePath) {
 }
 
 /**
+ * 拼接 API 反代的 proxy_pass 目标。
+ *
+ * 浏览器侧统一走固定的 `/spa-api/`，后端仍按自己占用的 `/api/**` 提供服务，因此这里必须带 URI
+ * 尾巴（`proxy_pass <upstream><path>/`）把前缀换掉；直接沿用原始 URI 会把 `/spa-api/x` 原样打给后端。
+ *
+ * @param {any} config - 发布配置。
+ * @returns {string} proxy_pass 目标；未配置 upstream 时返回空串。
+ */
+function buildApiPass(config) {
+  const upstream = (config.apiUpstream ?? '').replace(/\/+$/u, '');
+  if (!upstream) {
+    return '';
+  }
+
+  const upstreamPath = config.apiUpstreamPath ?? '/api';
+  const normalizedPath = upstreamPath === '' ? '/' : `${upstreamPath.replace(/\/+$/u, '')}/`;
+
+  return `${upstream}${normalizedPath}`;
+}
+
+/**
  * 生成模板占位符取值。
  *
  * @param {any} config - 发布配置。
@@ -304,6 +331,7 @@ function buildValues(config, dropApi = false) {
     'app-root': config.appRoot,
     'web-root': config.webRoot ?? '',
     'api-upstream': dropApi ? '' : (config.apiUpstream ?? ''),
+    'api-pass': dropApi ? '' : buildApiPass(config),
     'app-upstream': config.appUpstream ?? '',
     'bff-prefix': config.bffPrefix ?? '',
   };

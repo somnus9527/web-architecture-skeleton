@@ -146,7 +146,7 @@ describe('public locale route ownership', () => {
   });
 
   it('非公开区不得出现语言段', () => {
-    const nonPublicDirNames = ['(auth)', '(app)', 'ssr-app-api'].flatMap((segment) =>
+    const nonPublicDirNames = ['(auth)', '(app)', 'ssr-api'].flatMap((segment) =>
       existsSync(`${APP_DIR}/${segment}`) ? collectDirNames(`${APP_DIR}/${segment}`) : [],
     );
     const localeSegments = nonPublicDirNames.filter((name) => /^\[.*locale.*\]$/i.test(name));
@@ -177,7 +177,7 @@ describe('public route visibility registry', () => {
   });
 
   it('私有路由前缀覆盖 non-public 三区，且不含语言前缀', () => {
-    for (const prefix of ['/login', '/showcase-console', '/ssr-app-api/']) {
+    for (const prefix of ['/login', '/showcase-console', '/ssr-api/']) {
       expect(PRIVATE_ROUTE_PREFIXES, `缺少私有前缀: ${prefix}`).toContain(prefix);
     }
 
@@ -191,7 +191,7 @@ describe('public route visibility registry', () => {
     expect(sitemap).toContain('listLocalizedIndexableRoutes');
     expect(sitemap).toContain('buildHreflangLanguages');
     expect(robots).toContain('PRIVATE_ROUTE_PREFIXES');
-    expect(robots).not.toContain("'/ssr-app-api/'");
+    expect(robots).not.toContain("'/ssr-api/'");
   });
 });
 

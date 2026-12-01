@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const APP_DIR = fileURLToPath(new URL('../../app', import.meta.url));
-const BFF_ROUTE_DIR = `${APP_DIR}/ssr-app-api`;
+const BFF_ROUTE_DIR = `${APP_DIR}/ssr-api`;
 
 /**
  * 递归收集 App Router 下的 Route Handler 文件，确保 HTTP 入口归属可被静态守护。
@@ -29,7 +29,7 @@ function collectRouteHandlers(directory: string): string[] {
 }
 
 describe('Next BFF route prefix boundary', () => {
-  it('所有 Route Handler 都归属 ssr-app-api 前缀', () => {
+  it('所有 Route Handler 都归属 ssr-api 前缀', () => {
     const routeHandlers = collectRouteHandlers(APP_DIR);
     const violations = routeHandlers.filter((file) => !file.startsWith(`${BFF_ROUTE_DIR}/`));
 

@@ -26,7 +26,7 @@ SSR/BFF 专属增量(cache 投毒、出站边界、渲染注入转义、生产�
 ### 2. 凭证存储与传输
 
 - 会话凭证(token / session / refresh token)**必须**放 `HttpOnly` + `Secure` + `SameSite=Lax|Strict` Cookie,**禁止**放 `localStorage` / `sessionStorage` / IndexedDB / 非 HttpOnly cookie / JS 可读的全局变量——一旦 XSS 即等于凭证泄露。
-- Web SPA 与 SSR **不提供 Bearer 回退**。网关与页面不同域时,由 Nginx 把 `/api/` 同源反代到网关,浏览器不直连网关域名,cookie 保持同源;不得用 `SameSite=None` 或 CORS credentials 替代。
+- Web SPA 与 SSR **不提供 Bearer 回退**。网关与页面不同域时,由 Nginx 把 `/spa-api/` 同源反代到网关(后端仍按自己占用的 `/api/**` 提供),浏览器不直连网关域名,cookie 保持同源;不得用 `SameSite=None` 或 CORS credentials 替代。
 - 禁止把含 token 的对象整体持久化（如 `userInfo`、`session`、`LoginResponse`）；即使当前 token 为 null，字段进入持久化结构也不可接受。`persist` 的 `pick`/`partialize`、自定义 storage wrapper、`JSON.stringify(session)`、`Cookies.set` 都按同一红线处理。
 - 登录响应、`/auth/session` 与业务 JSON **禁止**返回 token;刷新后由服务端会话接口水合登录态。
 - 凭证、权限全集、内部 id **禁止**进入 Client Component props、JSON 响应体、URL、日志、错误信息。

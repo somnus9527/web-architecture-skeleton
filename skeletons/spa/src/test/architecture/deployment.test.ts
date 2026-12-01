@@ -48,7 +48,10 @@ describe('SPA deployment contract', () => {
     expect(viteConfig).not.toContain('outDir');
     expect(nginxConfig).toContain('root <web-root>');
     expect(nginxConfig).toContain('try_files $uri $uri/ /<entry-name>/index.html');
-    expect(nginxConfig).toContain('proxy_pass <api-upstream>');
+    // /api/ 归后端服务占用，前端固定用 /spa-api/ 并重写回后端的 /api/**。
+    expect(nginxConfig).toContain('location /spa-api/');
+    expect(nginxConfig).toContain('proxy_pass <api-pass>');
+    expect(nginxConfig).not.toContain('location /api/');
     expect(nginxConfig).toContain('Cache-Control "no-store, no-cache, must-revalidate');
     expect(nginxConfig).toContain('CDN-Cache-Control "no-store"');
     expect(nginxConfig).toContain('Cache-Control "public, max-age=31536000, immutable"');

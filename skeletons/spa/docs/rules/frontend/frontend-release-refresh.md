@@ -78,7 +78,7 @@ flowchart TD
 
 ## Cache And Proxy
 
-- Nginx、网关和 CDN 不得缓存 SSR `/<project-id>-api/version` 或 SPA `/version.json`。
+- Nginx、网关和 CDN 不得缓存 SSR `/ssr-api/version` 或 SPA `/version.json`。
 - 版本端点必须同时下发：`Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0`、`Pragma: no-cache`、`Expires: 0`、`CDN-Cache-Control: no-store`、`Surrogate-Control: no-store`。
 - SPA 静态 `version.json` 是可变的“当前版本指针”，CDN 缓存它会让发版检测永久滞后；CDN 控制台必须对精确路径设置 TTL=0/不缓存，而不是依赖文件扩展名或全局规则。
 - SSR 版本端点必须 `dynamic = 'force-dynamic'`，Nginx 对版本 location 使用 `proxy_no_cache 1`、`proxy_cache_bypass 1`，并显式覆盖 `Cache-Control`。
@@ -107,7 +107,7 @@ flowchart TD
   未记录、未接线的外部变量。
 - development 验证：不设置框架版本变量时 `dev:<env>` 可启动，且不会请求版本端点。
 - SSR 构建验证：构建日志可定位本次 `releaseId`，且 `deploymentId`、客户端版本与
-  `/<project-id>-api/version` 返回值一致。
+  `/ssr-api/version` 返回值一致。
 - 发布后公网验证：健康检查成功、版本端点为新版本且 `no-store`、入口页面可加载、
   关键 JS/CSS 无 404。
 - 缓存验证：公网版本端点 `Cache-Control` 含 `no-store`/`no-cache`、`Age` 为 0 或缺省、
