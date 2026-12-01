@@ -128,7 +128,9 @@ location /<entryName>/ {
 - `config/deploy/runtime-env.keys` 声明 `KEY=config|secret`（`?` 表示必需）；
 - `build.sh` 写 `dist/.runtime-env`（0600），缺失必需键直接失败；
 - `deploy.sh` 注入后移到 `shared/env/<release-id>.env` 并从 release 目录删除；
-- 键名同时作为 `PM2_ENV_ALLOWLIST` 传给 `ecosystem.config.cjs`，避免 PM2 白名单二次过滤。
+- 键名同时作为 `PM2_ENV_ALLOWLIST` 传给 `ecosystem.config.cjs`，避免 PM2 白名单二次过滤；
+- 只在部署机存在、构建期拿不到的键写进 `shared/env/deploy.env`（`KEY=VALUE`，支持 `#` 注释），
+  `deploy.sh` 读入后同样并入白名单；该文件不进制品，键名不合法时在动 `releases/` 之前失败。
 
 ## 6. 云效回滚语义
 

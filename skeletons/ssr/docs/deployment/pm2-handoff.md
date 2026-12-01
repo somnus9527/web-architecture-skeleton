@@ -30,6 +30,7 @@
 | `PM2_LOG_DIRECTORY`     | `/data/logs/<pm2-app-name>` |
 | `PORT`                  | `3001`                      |
 | `PM2_ENV_ALLOWLIST`     | 空                          |
+| `DEPLOY_ENV_FILE`       | `shared/env/deploy.env`     |
 | `PM2_SAVE_AFTER_HEALTH` | `true`                      |
 
 `deploy.sh` 在 PM2 启动前创建日志目录。模板不执行 `sudo`、`chown` 或宽泛 `chmod`；服务器目录

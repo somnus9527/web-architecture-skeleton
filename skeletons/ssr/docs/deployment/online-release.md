@@ -115,6 +115,7 @@ PROJECT_ID
 PM2_APP_NAME
 PM2_LOG_DIRECTORY
 PM2_ENV_ALLOWLIST
+DEPLOY_ENV_FILE
 PM2_KILL_TIMEOUT_MS
 PM2_MIN_UPTIME_MS
 PM2_MAX_RESTARTS
@@ -128,6 +129,22 @@ PM2_SAVE_AFTER_HEALTH
 
 `ecosystem.config.cjs` 只向应用进程传递固定运行变量和 `PM2_ENV_ALLOWLIST` 显式列出的附加变量，
 不得通过展开完整 `process.env` 注入无关凭证。`PM2_ENV_ALLOWLIST` 只写变量名，不写 secret value。
+
+### 只在部署期存在的变量
+
+有些键在流水线里读不到、只存在于部署机（例如运维侧的开关或平台注入的凭据）。这类键不随制品走，
+也不能靠 `.runtime-env` 补，否则会被 PM2 白名单挡掉。它们是显式声明的一个文件：
+
+```bash
+# 默认位置，存在才读；也可以用 --env-file / DEPLOY_ENV_FILE 指定
+shared/env/deploy.env
+```
+
+- 格式只有 `KEY=VALUE` 与 `#` 注释；键名不合法或行内缺 `=` 时部署直接失败（在动 `releases/` 之前）。
+- 读入后既导出给部署进程，也自动并入 `PM2_ENV_ALLOWLIST`，不需要再手工维护逗号串。
+- 该文件只存在于部署机，不进制品；与 `shared/env/<release-id>.env`（制品 `.runtime-env` 的落盘副本，
+  部署后移入）是两条独立通道。
+- 部署输出会打印 `PM2 env allowlist: ...`，可直接核对本次放行了哪些键。
 
 线上统一使用 pnpm：
 

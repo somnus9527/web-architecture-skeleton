@@ -34,6 +34,7 @@ SKIP_VERIFY=false
 HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-20}"
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-1}"
 CDN_PURGE_CMD="${CDN_PURGE_CMD:-}"
+DEPLOY_ENV_FILE="${DEPLOY_ENV_FILE:-}"
 
 usage() {
   cat <<'USAGE'
@@ -50,6 +51,7 @@ Options:
   --release-id <id>       发布 ID；省略时从制品 build-meta.json 读取
   --to <id>               rollback 目标；默认取 release 日志里的上一版
   --health-url <url>      HTTP 健康检查；空则跳过
+  --env-file <path>       部署期追加的环境变量文件（默认 shared/env/deploy.env）
   --no-reload             不执行 nginx reload / pm2 startOrReload
   --no-entry-link         不创建/校验入口软链（由运维手工维护时使用）
   --skip-verify           跳过 SHA256SUMS 校验
@@ -57,6 +59,7 @@ Options:
 
 Environment:
   CDN_PURGE_CMD           发布/回滚后执行的刷新命令，接收 RELEASE_ID、APP_ROOT、HEALTH_URL。
+  DEPLOY_ENV_FILE         同 --env-file；只对 SSR（PM2）生效。
 USAGE
 }
 
@@ -70,6 +73,7 @@ while [[ $# -gt 0 ]]; do
     --release-id) RELEASE_ID="${2:?--release-id requires a value}"; shift 2 ;;
     --to) TARGET_RELEASE="${2:?--to requires a value}"; shift 2 ;;
     --health-url) HEALTH_URL="${2:?--health-url requires a value}"; shift 2 ;;
+    --env-file) DEPLOY_ENV_FILE="${2:?--env-file requires a value}"; shift 2 ;;
     --no-reload) NO_RELOAD=true; shift ;;
     --no-entry-link) NO_ENTRY_LINK=true; shift ;;
     --skip-verify) SKIP_VERIFY=true; shift ;;
@@ -231,6 +235,106 @@ else
   HASH_CMD=(shasum -a 256)
 fi
 
+# 把键名并入 PM2_ENV_ALLOWLIST，重复键只保留一次。
+# 白名单只放行显式声明的键，不展开 process.env，避免部署机上的无关凭证被带进应用进程。
+append_pm2_allowlist() {
+  local incoming="$1"
+  local key merged="${PM2_ENV_ALLOWLIST:-}"
+  local IFS=','
+
+  for key in $incoming; do
+    [[ -z "$key" ]] && continue
+    case ",${merged}," in
+      *",${key},"*) ;;
+      *) merged="${merged:+$merged,}$key" ;;
+    esac
+  done
+
+  export PM2_ENV_ALLOWLIST="$merged"
+}
+
+# 读取制品内的 .runtime-env：先导出到部署进程，再移到 shared/env/<release-id>.env。
+# 该文件永远不留在 release 目录里，避免通过入口软链被公网读到。
+load_runtime_env() {
+  local release_dir="$1"
+  local release_key="${RELEASE_ID:-$(basename "$release_dir")}"
+  local source_file="$release_dir/.runtime-env"
+  local saved_file="$APP_ROOT/shared/env/${release_key}.env"
+
+  if [[ ! -f "$source_file" && -f "$saved_file" ]]; then
+    source_file="$saved_file"
+  fi
+  [[ -f "$source_file" ]] || return 0
+
+  local line key keys=""
+  while IFS= read -r line; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    key="${line%%=*}"
+    if [[ ! "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]]; then
+      echo "Ignoring invalid runtime env line in ${source_file}" >&2
+      continue
+    fi
+    export "$line"
+    keys="${keys:+$keys,}$key"
+  done < "$source_file"
+
+  append_pm2_allowlist "$keys"
+
+  if [[ -f "$release_dir/.runtime-env" ]]; then
+    mkdir -p "$APP_ROOT/shared/env"
+    chmod 600 "$release_dir/.runtime-env" 2>/dev/null || true
+    mv "$release_dir/.runtime-env" "$saved_file"
+    chmod 600 "$saved_file" 2>/dev/null || true
+  fi
+}
+
+# 读取部署期追加的环境变量文件，导出并并入 PM2 白名单。
+#
+# 用途：某些键只在部署机上存在（流水线拿不到），构建期无法写进制品；白名单只放行显式声明的键，
+# 所以这些键必须显式列出。缺省读 shared/env/deploy.env，也可以用 --env-file 指定。
+# 与 .runtime-env 的区别：那个随制品走并在部署后移入 shared/env；这个只存在于部署机，不进制品。
+load_deploy_env_file() {
+  local file="${DEPLOY_ENV_FILE:-$APP_ROOT/shared/env/deploy.env}"
+
+  if [[ -z "${DEPLOY_ENV_FILE:-}" && ! -f "$file" ]]; then
+    return 0
+  fi
+  if [[ ! -f "$file" ]]; then
+    echo "deploy env file not found: $file" >&2
+    return 1
+  fi
+
+  local line key keys=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    if [[ "$line" != *=* ]]; then
+      echo "Invalid deploy env line (missing '='): ${file}" >&2
+      return 1
+    fi
+    key="${line%%=*}"
+    if [[ ! "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]]; then
+      echo "Invalid deploy env key: ${key}（${file}）" >&2
+      return 1
+    fi
+    export "$line"
+    keys="${keys:+$keys,}$key"
+  done < "$file"
+
+  append_pm2_allowlist "$keys"
+  [[ -n "$keys" ]] && echo "Loaded deploy-time env keys from ${file}: ${keys}"
+
+  return 0
+}
+
+# 部署期追加键必须在任何发布动作之前校验并导出：文件不合法就立刻失败，不留下半成品 release。
+# SPA 不走 PM2，白名单对它没有意义，因此只在 SSR 生效。
+if [[ "$VARIANT" == "ssr" ]]; then
+  load_deploy_env_file
+elif [[ -n "$DEPLOY_ENV_FILE" ]]; then
+  echo "WARN: --env-file is ignored for ${VARIANT} deployments (no PM2)" >&2
+fi
+
 # 跨平台解析软链目标；readlink -f 在 BSD/macOS 不可用。
 resolve_link() {
   node -e "const fs=require('node:fs');console.log(fs.realpathSync(process.argv[1]))" "$1"
@@ -369,43 +473,6 @@ stage_release() {
   mv "$staging" "$RELEASE_DIR"
 }
 
-# 读取制品内的 .runtime-env：先导出到部署进程，再移到 shared/env/<release-id>.env。
-# 该文件永远不留在 release 目录里，避免通过入口软链被公网读到。
-load_runtime_env() {
-  local release_dir="$1"
-  local release_key="${RELEASE_ID:-$(basename "$release_dir")}"
-  local source_file="$release_dir/.runtime-env"
-  local saved_file="$APP_ROOT/shared/env/${release_key}.env"
-
-  if [[ ! -f "$source_file" && -f "$saved_file" ]]; then
-    source_file="$saved_file"
-  fi
-  [[ -f "$source_file" ]] || return 0
-
-  local line key keys=""
-  while IFS= read -r line; do
-    [[ -z "$line" || "$line" == \#* ]] && continue
-    key="${line%%=*}"
-    if [[ ! "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]]; then
-      echo "Ignoring invalid runtime env line in ${source_file}" >&2
-      continue
-    fi
-    export "$line"
-    keys="${keys:+$keys,}$key"
-  done < "$source_file"
-
-  if [[ -n "$keys" ]]; then
-    export PM2_ENV_ALLOWLIST="${PM2_ENV_ALLOWLIST:+$PM2_ENV_ALLOWLIST,}$keys"
-  fi
-
-  if [[ -f "$release_dir/.runtime-env" ]]; then
-    mkdir -p "$APP_ROOT/shared/env"
-    chmod 600 "$release_dir/.runtime-env" 2>/dev/null || true
-    mv "$release_dir/.runtime-env" "$saved_file"
-    chmod 600 "$saved_file" 2>/dev/null || true
-  fi
-}
-
 health_check() {
   if [[ -z "$HEALTH_URL" ]]; then
     echo "WARN: --health-url not set; skipping HTTP health check" >&2
@@ -437,6 +504,7 @@ reload_app() {
   [[ "$NO_RELOAD" == "true" ]] && return 0
 
   if [[ "$VARIANT" == "ssr" ]]; then
+    echo "PM2 env allowlist: ${PM2_ENV_ALLOWLIST:-<empty>}"
     (cd "$release_dir" && PROJECT_ID="$ENTRY_NAME" pm2 startOrReload ecosystem.config.cjs --update-env)
   else
     nginx -t
