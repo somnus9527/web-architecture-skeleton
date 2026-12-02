@@ -175,12 +175,24 @@ verify_spa_assets() {
 }
 
 verify_ssr_assets() {
-  [[ -f "$DIST_DIR/server.js" ]] || { echo "Missing dist/server.js" >&2; return 1; }
+  # 入口位置取决于 outputFileTracingRoot：单应用在包根，monorepo 在 apps/<name> 下。
+  # 一律按产物实际布局推导，避免在 bash 里重复实现一份判定逻辑。
+  local entry app_relative_dir app_dir
+  entry="$(node scripts/standalone-layout.mjs --field entryRelativePath)"
+  app_relative_dir="$(node scripts/standalone-layout.mjs --field appRelativeDir)"
+  app_dir="$DIST_DIR"
+  if [[ "$app_relative_dir" != "." ]]; then
+    app_dir="$DIST_DIR/$app_relative_dir"
+  fi
+
+  [[ -f "$DIST_DIR/$entry" ]] || { echo "Missing dist/$entry" >&2; return 1; }
+  [[ -f "$DIST_DIR/.app-entry" ]] || { echo "Missing dist/.app-entry" >&2; return 1; }
+  [[ "$(cat "$DIST_DIR/.app-entry")" == "$entry" ]] || { echo "dist/.app-entry 与产物入口不一致" >&2; return 1; }
   [[ -f "$DIST_DIR/ecosystem.config.cjs" ]] || { echo "Missing dist/ecosystem.config.cjs" >&2; return 1; }
-  [[ -d "$DIST_DIR/.next" ]] || { echo "Missing dist/.next" >&2; return 1; }
-  [[ -d "$DIST_DIR/.next/static" ]] || { echo "Missing dist/.next/static (静态资源未复制)" >&2; return 1; }
+  [[ -d "$app_dir/.next" ]] || { echo "Missing ${app_dir#"$DIST_DIR/"}/.next" >&2; return 1; }
+  [[ -d "$app_dir/.next/static" ]] || { echo "Missing ${app_dir#"$DIST_DIR/"}/.next/static (静态资源未复制)" >&2; return 1; }
   if [[ -d public ]]; then
-    [[ -d "$DIST_DIR/public" ]] || { echo "Missing dist/public (静态资源未复制)" >&2; return 1; }
+    [[ -d "$app_dir/public" ]] || { echo "Missing ${app_dir#"$DIST_DIR/"}/public (静态资源未复制)" >&2; return 1; }
   fi
 }
 

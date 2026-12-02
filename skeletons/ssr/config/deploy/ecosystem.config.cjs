@@ -1,4 +1,7 @@
+const { existsSync, readFileSync } = process.getBuiltinModule('node:fs');
+
 const PROD_ENV_FILE = `${__dirname}/.env.prod`;
+const APP_ENTRY_FILE = `${__dirname}/.app-entry`;
 
 try {
   process.loadEnvFile(PROD_ENV_FILE);
@@ -6,6 +9,23 @@ try {
   if (error?.code !== 'ENOENT') {
     throw error;
   }
+}
+
+/**
+ * 读取发布包里的启动入口。
+ *
+ * standalone 的入口位置由 `outputFileTracingRoot` 决定：单应用在包根，monorepo 在 `apps/<name>` 下。
+ * 打包时写入 `.app-entry`，这里只读结果，不在部署机上重复推断仓库布局。
+ *
+ * @returns 相对发布包根的入口路径。
+ */
+function readAppEntry() {
+  if (!existsSync(APP_ENTRY_FILE)) {
+    return 'server.js';
+  }
+
+  const entry = readFileSync(APP_ENTRY_FILE, 'utf8').trim();
+  return entry.length > 0 ? entry : 'server.js';
 }
 
 const projectId = process.env.PROJECT_ID ?? 'ssr-app';
@@ -100,7 +120,7 @@ module.exports = {
     {
       name: appName,
       cwd: __dirname,
-      script: 'server.js',
+      script: readAppEntry(),
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,

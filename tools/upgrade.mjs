@@ -121,6 +121,13 @@ function printPlan(plan, risks) {
     process.stdout.write(`- [${label}] ${entry.path}${reason}${changes}\n`);
   }
 
+  if (plan.manual?.length) {
+    process.stdout.write('\n需要手动合并（项目自有，不自动同步）：\n');
+    for (const relativePath of plan.manual) {
+      process.stdout.write(`- ${relativePath}：对照目标版本的同名文件，手工补上差异项\n`);
+    }
+  }
+
   process.stdout.write('\n风险与影响：\n');
   if (risks.delta === 'major') {
     process.stdout.write('- 主版本升级：默认策略可能变化，必须逐条阅读发布说明并跑完整质量门禁。\n');

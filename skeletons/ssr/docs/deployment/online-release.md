@@ -55,14 +55,21 @@ bash scripts/install-toolchain.sh --check  # 只校验（发布前或排查时�
 默认发布包包含：
 
 ```text
-server.js
-node_modules/
-.next/server/
-.next/static/
-public/
+server.js                     # 单应用变体
+apps/<name>/server.js         # monorepo 变体，入口位置由 outputFileTracingRoot 决定
+node_modules/                 # 自包含，不含指向构建机的软链
+.next/server/                 # monorepo 变体在 apps/<name>/.next/ 下
+.next/static/                 # 同上
+public/                       # 同上
 ecosystem.config.cjs
+.app-entry                    # 入口相对路径，PM2 配置据此定位启动脚本
 deploy.sh
 ```
+
+入口位置随仓库布局变化：应用目录就是仓库根时（单应用），pnpm 的虚拟存储在应用目录内，
+Next 默认追踪根已经够用；应用位于 `apps/<name>` 时（monorepo），虚拟存储在仓库根的
+`node_modules/.pnpm`，必须把 `outputFileTracingRoot` 抬到 workspace 根，否则产物里会留下
+指向构建机的断链，`pnpm check:standalone` 会直接拦下这种产物。
 
 发布包不包含 `.env.*`。云效部署阶段读不到流水线变量，因此运行时配置由 `build.sh` 按
 `config/deploy/runtime-env.keys` 收集进 `dist/.runtime-env`，`deploy.sh` 注入后移到
@@ -206,7 +213,7 @@ pm2 describe <project-id>-web
 bash -n deploy.sh
 curl -fsS http://127.0.0.1:${PORT:-3001}/ssr-api/health
 curl -i http://127.0.0.1:${PORT:-3001}/ssr-api/version
-test -f server.js
+test -f "$(cat .app-entry)"
 test -f ecosystem.config.cjs
 ```
 

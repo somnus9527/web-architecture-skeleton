@@ -57,6 +57,14 @@ const MANAGED_FILES = new Set([
   '.prettierignore',
 ]);
 
+/**
+ * 由项目自己持有、永不自动覆盖的配置文件。
+ *
+ * 它们承载必须跟随骨架演进的约定（例如 standalone 的 tracing root），
+ * 因此变化时要在升级计划里点名，不能静默略过。
+ */
+const MANUAL_FILES = new Set(['next.config.ts']);
+
 const NEVER_PREFIXES = [
   'src/',
   'docs/decisions/',
@@ -476,6 +484,20 @@ export function buildPlan({ projectRoot, repoRoot, baseCommit, targetCommit, var
     }
   }
 
+  const manual = [...MANUAL_FILES].filter((relativePath) => {
+    const baseFile = baseTree.get(relativePath) ?? null;
+    const targetFile = targetTree.get(relativePath) ?? null;
+    if (!targetFile) {
+      return false;
+    }
+    if (!baseFile) {
+      return true;
+    }
+    const baseContent = readGitFile(repoRoot, baseCommit, baseFile.gitPath);
+    const targetContent = readGitFile(repoRoot, targetCommit, targetFile.gitPath);
+    return hashContent(baseContent) !== hashContent(targetContent);
+  });
+
   const plan = {
     schemaVersion: 1,
     variant,
@@ -484,6 +506,7 @@ export function buildPlan({ projectRoot, repoRoot, baseCommit, targetCommit, var
     targetCommit,
     entries,
     summary,
+    manual,
     conflicts: entries.filter((entry) => entry.status === 'conflict' || entry.status === 'merge-conflict'),
     planHash: '',
   };

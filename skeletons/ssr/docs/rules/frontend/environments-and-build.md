@@ -111,10 +111,17 @@ git rm --cached config/env/.env.dev config/env/.env.prod config/env/.env.test
 - 输出目录保持默认 `.next`(不改 `distDir`);`.next` 进 `.gitignore`。
 - `next.config` 必须设 `output: 'standalone'`。
 - **因公司无 CDN,build 收尾必须把 `static` 与 `public` 拷进 standalone**(否则线上静态资源 404):
-  - `.next/static` → `.next/standalone/.next/static`
-  - `public/` → `.next/standalone/public/`
-  - 由 `scripts/copy-standalone-assets.mjs` 跨平台拷贝(禁 `cp -r`,Windows 不友好)。
-- 启动:`node .next/standalone/server.js`(不再用 `next start`)。
+  - `.next/static` → `<standalone>/<app>/.next/static`
+  - `public/` → `<standalone>/<app>/public`
+  - `<app>` 是应用相对 workspace 根的目录:单应用为 `.`,monorepo 为 `apps/<name>`;目标由
+    `scripts/standalone-layout.mjs` 按产物实际布局推导,由 `scripts/copy-standalone-assets.mjs`
+    跨平台拷贝(禁 `cp -r`,Windows 不友好)。
+- `outputFileTracingRoot`:单应用保持应用目录(pnpm 虚拟存储在应用目录内);monorepo 必须指向
+  workspace 根,否则 standalone 里会留下指向构建机的断链,产物离开构建机即起不来。
+- 启动:`node <standalone>/<app>/server.js`(不再用 `next start`);发布包用 `.app-entry` 记录该相对路径,
+  PM2 配置读取它,部署机不重复推断仓库布局。
+- `pnpm check:standalone` 在 `build:prod` 之后启动一次 standalone 进程并打 `/ssr-api/health`,
+  同时校验产物里没有越界软链;这是唯一能发现「门禁全绿但制品起不来」的检查。
 - PM2 发布可由 `scripts/package-pm2-dist.mjs` 生成独立 `dist/` 包:复制 standalone 内容、
   `.next/static`、`public`、`config/deploy/ecosystem.config.cjs`（打包后落到 dist 根）与根目录 `deploy.sh`；
   `config/env/.env.*` 不进入发布包,
@@ -133,7 +140,7 @@ import { cpSync, existsSync } from 'node:fs';
 
 /** 将 standalone 默认不打入的静态资源拷进自包含目录(无 CDN,由 Node 服务自伺服)。 */
 const pairs = [
-  ['.next/static', '.next/standalone/.next/static'],
+  ['.next/static', '<standalone>/<app>/.next/static'],
   ['public', '.next/standalone/public'],
 ];
 for (const [from, to] of pairs) {

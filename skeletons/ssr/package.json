@@ -49,7 +49,7 @@
     "mock:check": "node scripts/check-openapi-mock.mjs",
     "mock:serve": "prism mock mock/openapi.yaml --host 127.0.0.1 --port 4011",
     "prepare": "husky",
-    "quality:check": "pnpm check:gates && pnpm check:config && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm check:licenses && pnpm check:security && pnpm check:seo && pnpm check:ui && pnpm check:reuse && pnpm check:logs && pnpm check:error-codes && pnpm check:i18n && pnpm check:a11y && pnpm mock:check && pnpm check:contract && pnpm test:coverage && pnpm format:check && pnpm build:prod && pnpm check:sri",
+    "quality:check": "pnpm check:gates && pnpm check:config && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm check:licenses && pnpm check:security && pnpm check:seo && pnpm check:ui && pnpm check:reuse && pnpm check:logs && pnpm check:error-codes && pnpm check:i18n && pnpm check:a11y && pnpm mock:check && pnpm check:contract && pnpm test:coverage && pnpm format:check && pnpm build:prod && pnpm check:standalone && pnpm check:sri",
     "start:prod": "node .next/standalone/server.js",
     "test:coverage": "vitest run --config config/test/vitest.config.ts --coverage",
     "check:licenses": "node scripts/check-licenses.mjs",
@@ -61,7 +61,8 @@
     "verify:push": "pnpm check:gates && pnpm check:config && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm check:security && pnpm check:seo && pnpm check:ui && pnpm check:reuse && pnpm check:logs && pnpm check:error-codes && pnpm check:i18n && pnpm check:a11y && pnpm mock:check && pnpm check:contract && pnpm test && pnpm format:check",
     "verify:push:changed": "node scripts/check-changed.mjs --base @{push}",
     "test:architecture": "vitest run --config config/test/vitest.config.ts src/test/architecture",
-    "check:config": "node scripts/check-config-layout.mjs"
+    "check:config": "node scripts/check-config-layout.mjs",
+    "check:standalone": "node scripts/check-standalone-smoke.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

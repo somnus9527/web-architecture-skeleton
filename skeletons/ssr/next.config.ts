@@ -1,5 +1,37 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+
+/**
+ * 解析 standalone 产物的追踪根。
+ *
+ * pnpm 把真实包放在 workspace 根的 `node_modules/.pnpm`。应用目录就是仓库根时（单应用变体），
+ * 默认追踪根已经覆盖它，产物里的 `node_modules/next` 是指向输出根内部的相对软链，standalone
+ * 自包含，不能再往上指——指向仓库外的父目录会把产物路径多套一层，还会把无关目录纳入追踪。
+ *
+ * 应用位于 `apps/<name>` 时（monorepo 变体），虚拟存储在应用目录之外，默认追踪根跨不出去：
+ * Next 会用一条指向仓库根的相对软链兜底，并丢弃它判定在根之外的文件，产物离开构建机即断链。
+ * 这种情况必须把追踪根抬到 workspace 根。
+ *
+ * @returns 追踪根的绝对路径。
+ */
+function resolveOutputTracingRoot() {
+  let current = process.cwd();
+
+  for (;;) {
+    const workspaceFile = path.join(current, 'pnpm-workspace.yaml');
+    if (existsSync(workspaceFile) && /^packages:/mu.test(readFileSync(workspaceFile, 'utf8'))) {
+      return current;
+    }
+
+    const parent = path.dirname(current);
+    if (parent === current) {
+      return process.cwd();
+    }
+    current = parent;
+  }
+}
 
 const isProductionApp = process.env.APP_ENV === 'prod';
 const isProductionMode = process.env.NODE_ENV === 'production';
@@ -14,6 +46,8 @@ if (isProductionMode && !deploymentVersion) {
  * Next.js SSR/BFF 单应用基线配置。
  *
  * - `output: 'standalone'` 产出自包含服务，配合 `scripts/copy-standalone-assets.mjs` 满足无 CDN 部署。
+ * - `outputFileTracingRoot` 按仓库布局解析：单应用保持应用目录，monorepo 抬到 workspace 根，
+ *   否则 pnpm 的虚拟存储在应用目录之外，standalone 里会留下指向构建机的断链。
  * - `turbopack.root` 固定项目根目录，避免上级 lockfile 扩大监听范围并触发异常刷新。
  * - production 构建必须固化 release id；development 不要求版本变量，也不启用自动刷新。
  * - 生产构建移除非 error/warn 的 console，避免泄漏与噪声。
@@ -25,6 +59,7 @@ if (isProductionMode && !deploymentVersion) {
  */
 const nextConfig: NextConfig = {
   output: 'standalone',
+  outputFileTracingRoot: resolveOutputTracingRoot(),
   deploymentId: deploymentVersion,
   env: {
     NEXT_PUBLIC_DEPLOYMENT_VERSION: deploymentVersion ?? 'development',

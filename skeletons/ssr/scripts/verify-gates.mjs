@@ -213,6 +213,16 @@ if (isWebVariant) {
   check('package.json 含 deploy', typeof scripts.deploy === 'string');
 }
 
+if (variant === 'ssr') {
+  // standalone 是 SSR 的唯一交付形态：布局解析与冒烟必须成对存在，
+  // 否则 pnpm 软链一旦跨出输出根，门禁全绿而制品在服务器上起不来。
+  for (const script of ['standalone-layout.mjs', 'check-standalone-smoke.mjs']) {
+    check(`scripts/${script} 存在`, existsSync(join(ROOT, 'scripts', script)));
+  }
+  check('package.json 含 check:standalone', typeof scripts['check:standalone'] === 'string');
+  check('quality:check 串联 standalone 冒烟', /check:standalone/u.test(scripts['quality:check'] ?? ''));
+}
+
 check('config/policy/repo-hygiene.json 存在', existsSync(resolveWorkspaceFile('config/policy/repo-hygiene.json')));
 
 const preCommit = readIfExists(resolveWorkspaceFile('.husky/pre-commit'));
