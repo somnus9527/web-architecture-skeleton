@@ -20,6 +20,7 @@ import {
   buildPlan,
   cloneRepository,
   computePlanHash,
+  isAncestor,
   latestTag,
   normalizeManagedPath,
   readPlan,
@@ -207,6 +208,13 @@ function createPlan(options) {
     const targetRef =
       options.to === 'latest' ? (latestTag(repoRoot) ?? source.ref) : (options.to ?? latestTag(repoRoot) ?? source.ref);
     const targetCommit = resolveCommit(repoRoot, targetRef);
+
+    if (targetCommit !== baseCommit && isAncestor(repoRoot, targetCommit, baseCommit)) {
+      throw new Error(
+        `没有可升级的版本：目标 ${targetRef}（${targetCommit.slice(0, 12)}）比当前基准 ${source.ref}（${baseCommit.slice(0, 12)}）旧；` +
+          '请先把新 tag 推到远端，或用 --to 指定更新的 ref。',
+      );
+    }
 
     if (targetCommit === baseCommit) {
       process.stdout.write(`已是最新：${source.ref} @ ${baseCommit.slice(0, 12)}\n`);

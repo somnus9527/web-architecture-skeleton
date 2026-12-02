@@ -43,7 +43,16 @@ const WORKSPACE_ONLY_ENTRIES = new Set([
 ]);
 
 /** 构建产物与本地文件不随骨架复制。 */
-const BUILD_ARTIFACTS = new Set(['node_modules', '.next', 'dist', 'next-env.d.ts', 'tsconfig.tsbuildinfo']);
+const BUILD_ARTIFACTS = new Set([
+  'node_modules',
+  '.next',
+  'dist',
+  'next-env.d.ts',
+  'tsconfig.tsbuildinfo',
+  'test-results',
+  'playwright-report',
+  'blob-report',
+]);
 
 /** 本地环境文件不随骨架复制，只保留 *.example 与模板自带的 .env.mock。 */
 const LOCAL_ENV_FILE = /^\.env(?:\.(?:dev|test|prod|local))?$/u;

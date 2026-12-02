@@ -721,6 +721,29 @@ export function resolveCommit(repoRoot, ref) {
 }
 
 /**
+ * 判断 ancestor 是否为 descendant 的祖先（相等也算）。
+ *
+ * 用于拒绝“目标比当前基准旧”的同步/升级：远端缺少新 tag 时 latestTag 会返回旧版本，
+ * 不拦住就会把派生项目的受管文件回退到旧骨架。
+ *
+ * @param {string} repoRoot - 骨架仓库目录。
+ * @param {string} ancestor - 候选祖先 commit。
+ * @param {string} descendant - 候选后代 commit。
+ * @returns {boolean} ancestor 是否为 descendant 的祖先。
+ */
+export function isAncestor(repoRoot, ancestor, descendant) {
+  try {
+    git(repoRoot, ['merge-base', '--is-ancestor', ancestor, descendant]);
+    return true;
+  } catch (error) {
+    if (error && typeof error === 'object' && 'status' in error && error.status === 1) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/**
  * 按目标 commit 的 docs/rules 生成规则锁；锁里记录上游 hash，本地改动仍可被下次同步发现。
  *
  * @param {string} repoRoot - 骨架仓库目录。

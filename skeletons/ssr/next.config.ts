@@ -48,7 +48,8 @@ if (isProductionMode && !deploymentVersion) {
  * - `output: 'standalone'` 产出自包含服务，配合 `scripts/copy-standalone-assets.mjs` 满足无 CDN 部署。
  * - `outputFileTracingRoot` 按仓库布局解析：单应用保持应用目录，monorepo 抬到 workspace 根，
  *   否则 pnpm 的虚拟存储在应用目录之外，standalone 里会留下指向构建机的断链。
- * - `turbopack.root` 固定项目根目录，避免上级 lockfile 扩大监听范围并触发异常刷新。
+ * - `turbopack.root` 必须与 `outputFileTracingRoot` 取同一值：Next 16 会校验二者，不一致时每次构建
+ *   都告警，并强制以 `outputFileTracingRoot` 覆盖 `turbopack.root`；单应用布局下两者都解析为应用目录。
  * - production 构建必须固化 release id；development 不要求版本变量，也不启用自动刷新。
  * - 生产构建移除非 error/warn 的 console，避免泄漏与噪声。
  * - 不开 `experimental.globalNotFound`：该开关会在构建期把 `/_not-found` 路由的**根 layout 摘掉**，换成
@@ -65,7 +66,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_DEPLOYMENT_VERSION: deploymentVersion ?? 'development',
   },
   turbopack: {
-    root: process.cwd(),
+    root: resolveOutputTracingRoot(),
   },
   compiler: {
     removeConsole: isProductionApp ? { exclude: ['error', 'warn'] } : false,

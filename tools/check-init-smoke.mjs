@@ -107,6 +107,13 @@ function checkVariant(variant) {
       failures.push(`${variant}: rules lock 的 sourceCommit 与来源 commit 不一致`);
     }
 
+    // --source 只复制骨架源文件，不把工作区里跑测试/构建留下的产物带进新项目。
+    for (const leaked of ['test-results', 'playwright-report', 'blob-report', 'tsconfig.tsbuildinfo']) {
+      if (existsSync(join(target, leaked))) {
+        failures.push(`${variant}: --source 复制了骨架工作区的产物 ${leaked}`);
+      }
+    }
+
     if (variant === 'spa' || variant === 'ssr') {
       const releaseConfig = JSON.parse(readFileSync(join(target, 'config', 'deploy', 'release.json'), 'utf8'));
       if (releaseConfig.entryName !== PROJECT_ID || releaseConfig.projectId !== PROJECT_ID) {
@@ -154,6 +161,11 @@ function checkVariant(variant) {
       const zhLocale = JSON.parse(readFileSync(join(target, 'src', 'locale', 'zh-CN.json'), 'utf8'));
       if (zhLocale.metadata?.siteName !== `${PROJECT_ID}-web`) {
         failures.push(`ssr: zh-CN siteName 未绑定为 ${PROJECT_ID}-web`);
+      }
+
+      // Next 16 要求 turbopack.root 与 outputFileTracingRoot 取值一致，否则每次构建都告警。
+      if (readFileSync(join(target, 'next.config.ts'), 'utf8').includes('root: process.cwd()')) {
+        failures.push('ssr: turbopack.root 必须与 outputFileTracingRoot 取同一解析结果');
       }
     }
 
@@ -249,6 +261,27 @@ function checkMonorepo() {
           failures.push(`${directory}: 根级配置 ${hoisted} 未被剥离`);
         }
       }
+    }
+
+    // 应用目录不得带上骨架工作区里的产物；根也不保留空 src/ 残留。
+    for (const appDir of ['apps/web', 'apps/site']) {
+      for (const leaked of [
+        'test-results',
+        'playwright-report',
+        'blob-report',
+        'tsconfig.tsbuildinfo',
+        'next-env.d.ts',
+      ]) {
+        if (existsSync(join(target, appDir, leaked))) {
+          failures.push(`${appDir}: 复制了骨架工作区的产物 ${leaked}`);
+        }
+      }
+    }
+    if (existsSync(join(target, 'src'))) {
+      failures.push('monorepo: 根不应出现空 src/（骨架工作区残留目录不得复制）');
+    }
+    if (readFileSync(join(target, 'apps', 'site', 'next.config.ts'), 'utf8').includes('root: process.cwd()')) {
+      failures.push('apps/site: turbopack.root 必须与 outputFileTracingRoot 取同一解析结果');
     }
 
     // 编排层契约：根只委派，应用的聚合脚本不能被 hoist 删掉，否则根没有门禁可委派。

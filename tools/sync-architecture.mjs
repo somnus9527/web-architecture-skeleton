@@ -17,6 +17,7 @@ import {
   buildPlan,
   cloneRepository,
   computePlanHash,
+  isAncestor,
   latestTag,
   normalizeManagedPath,
   readProjectSource,
@@ -141,6 +142,13 @@ function main() {
     const targetRef =
       options.to === 'latest' ? (latestTag(repoRoot) ?? source.ref) : (options.to ?? latestTag(repoRoot) ?? source.ref);
     const targetCommit = resolveCommit(repoRoot, targetRef);
+
+    if (targetCommit !== baseCommit && isAncestor(repoRoot, targetCommit, baseCommit)) {
+      throw new Error(
+        `目标 ${targetRef}（${targetCommit.slice(0, 12)}）比当前基准 ${source.ref}（${baseCommit.slice(0, 12)}）旧，拒绝回退；` +
+          '请先把新 tag 推到远端，或用 --to 指定不早于当前基准的 ref。',
+      );
+    }
 
     const plan = buildPlan({
       projectRoot: options.root,

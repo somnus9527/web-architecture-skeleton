@@ -63,7 +63,17 @@ const VALUE_FLAGS = ['type', 'name', 'target', 'apps', 'ref', 'repo', 'source', 
  * 初始化统一落到 main，避免同一套骨架产出 master/main 两种起点。
  */
 const DEFAULT_BRANCH = 'main';
-const IGNORED_COPY = new Set(['node_modules', '.next', 'dist', 'coverage', '.git']);
+const IGNORED_COPY = new Set([
+  'node_modules',
+  '.next',
+  'dist',
+  'coverage',
+  '.git',
+  'test-results',
+  'playwright-report',
+  'blob-report',
+  'tsconfig.tsbuildinfo',
+]);
 
 /**
  * 技能与脚手架 CLI 的契约版本。SKILL.md 的 metadata.contract 必须与此一致；
@@ -138,6 +148,21 @@ function capture(command, args, environment = {}) {
 }
 
 /**
+ * 尝试把 ref 解析为 commit；ref 不存在时返回 null。
+ *
+ * @param {string} repoRoot - 骨架仓库目录。
+ * @param {string} ref - tag/branch/commit。
+ * @returns {string | null} 完整 commit，或 null。
+ */
+function tryResolveCommit(repoRoot, ref) {
+  try {
+    return capture('git', ['-C', repoRoot, 'rev-parse', '--verify', `${ref}^{commit}`]).trim();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 判断地址是否为 SSH 形式。
  *
  * @param {string} repository - 仓库地址。
@@ -182,7 +207,8 @@ function latestTag(repository, environment = {}) {
  * 解析并准备模板来源。
  *
  * 内容来自 --source 或远程 clone；--repo/--ref 只决定写入 .agents/architecture-source.json 的
- * 来源标识（仓库地址与实际 tag）。--source 与 --repo/--ref 同时给出时，不再丢弃后者。
+ * 来源标识（仓库地址与标签），--source 模式下内容仍取自工作区 HEAD。--source 与 --repo/--ref
+ * 同时给出时，不再丢弃后者。
  *
  * @param {Record<string, string|boolean>} options - 参数。
  * @returns {{ repoRoot: string; label: string; ref: string; commit: string; cleanup: () => void }} 来源信息。
@@ -202,6 +228,18 @@ function resolveSource(options) {
     let ref = explicitRef;
     if (!ref && explicitRepo) {
       ref = latestTag(explicitRepo, gitEnvironmentFor(explicitRepo));
+    }
+
+    // --source 的内容取自工作区 HEAD，--repo/--ref 只是写进来源记录的标签。两者不一致时提示，
+    // 避免把一份工作区内容记成某个 tag；下游 sync/upgrade 以 commit 为基准，标签只用于展示。
+    if (explicitRef) {
+      const refCommit = tryResolveCommit(repoRoot, explicitRef);
+      if (refCommit !== commit) {
+        const described = refCommit ? `${explicitRef}@${refCommit.slice(0, 12)}` : `${explicitRef}（仓库里不存在）`;
+        process.stderr.write(
+          `提示：--source 内容取自工作区 ${commit.slice(0, 12)}，与 --ref ${described} 不一致；来源记录仍按 --ref 写入。\n`,
+        );
+      }
     }
 
     return { repoRoot, label, ref: ref ?? 'working-tree', commit, cleanup: () => undefined };

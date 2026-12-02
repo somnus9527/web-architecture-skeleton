@@ -42,6 +42,8 @@
     跨平台拷贝(禁 `cp -r`,Windows 不友好)。
 - `outputFileTracingRoot`:单应用保持应用目录(pnpm 虚拟存储在应用目录内);monorepo 必须指向
   workspace 根,否则 standalone 里会留下指向构建机的断链,产物离开构建机即起不来。
+- `turbopack.root` 与 `outputFileTracingRoot` 必须取同一值:Next 16 会校验二者,不一致时每次构建
+  都告警,并强制以 `outputFileTracingRoot` 覆盖 `turbopack.root`;单应用布局下两者都是应用目录。
 - 启动:`node <standalone>/<app>/server.js`(不再用 `next start`);发布包用 `.app-entry` 记录该相对路径,
   PM2 配置读取它,部署机不重复推断仓库布局。
 - `pnpm check:standalone` 在 `build:prod` 之后启动一次 standalone 进程并打 `/ssr-api/health`,

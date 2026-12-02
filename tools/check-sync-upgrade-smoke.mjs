@@ -319,6 +319,48 @@ try {
     JSON.parse(readFileSync(join(mergeProject, 'package.json'), 'utf8')).scripts.build === 'local',
     '--keep package.json 未保留本地脚本',
   );
+  // 5) 拒绝回退：目标 tag 比当前基准旧时必须失败，而不是把受管文件降级
+  const downgradeProject = join(workdir, 'downgrade-project');
+  exportFiles(repo, 'v1.1.0', downgradeProject, [
+    'scripts/build.sh',
+    'docs/rules/a.md',
+    'docs/rules/b.md',
+    'package.json',
+    'config/deploy/release.json',
+    'src/shared/x.ts',
+    'README.md',
+  ]);
+  write(
+    join(downgradeProject, '.agents/architecture-source.json'),
+    `${JSON.stringify({ schemaVersion: 2, variant: 'spa', repository: repo, ref: 'v1.1.0', commit: v2 }, null, 2)}\n`,
+  );
+
+  const downgradeSync = runNode([
+    join(ROOT, 'tools/sync-architecture.mjs'),
+    '--root',
+    downgradeProject,
+    '--source',
+    repo,
+    '--to',
+    'v1.0.0',
+    '--scope',
+    'rules',
+    '--check',
+  ]);
+  expect(downgradeSync.status !== 0, `同步到更旧 tag 应失败，实际 ${downgradeSync.status}`);
+  expect(downgradeSync.stderr.includes('旧'), `同步回退的失败信息应说明目标更旧，实际：${downgradeSync.stderr}`);
+
+  const downgradeUpgrade = runNode([
+    join(ROOT, 'tools/upgrade.mjs'),
+    '--root',
+    downgradeProject,
+    '--source',
+    repo,
+    '--to',
+    'v1.0.0',
+  ]);
+  expect(downgradeUpgrade.status !== 0, `升级到更旧 tag 应失败，实际 ${downgradeUpgrade.status}`);
+  expect(downgradeUpgrade.stderr.includes('旧'), `升级回退的失败信息应说明目标更旧，实际：${downgradeUpgrade.stderr}`);
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 } finally {
