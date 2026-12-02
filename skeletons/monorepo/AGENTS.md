@@ -7,6 +7,8 @@
 - 本仓库是 pnpm workspace 组织骨架，不是业务应用本身。
 - monorepo 只是多应用的组织方式：`apps/*` 下每个应用各自按类型遵守对应骨架的规范，workspace 层不覆盖应用变体规则。
 - `packages/*` 只放真正跨应用复用的代码；没有第二个使用方前不要拆包。
+- 组合形态（单入口 / 多应用 / 运行期组合）由派生项目决定，骨架不预置 `features/` 域、模块参数或宿主夹具；
+  新增域只改项目自己的 `pnpm-workspace.yaml`，不改骨架。
 - 工具链配置（`.editorconfig`、`.prettierrc.json`、`.husky/`、`config/lint/commitlint.config.cjs`、
   `config/typescript/tsconfig.base.json`、`pnpm-lock.yaml`）只在仓库根维护，应用内不得保留副本。
 - 跨包导入必须使用包名与 exports 子路径，禁止相对路径跨包。

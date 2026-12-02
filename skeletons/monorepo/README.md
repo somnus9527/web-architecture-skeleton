@@ -59,6 +59,18 @@ pnpm --filter @repo/tools typecheck   # 单包窄验证
 | `packages/tools` | `@repo/types`                            | 依赖 `@repo/ui` 或任何 app          |
 | `packages/types` | 无 workspace 依赖                        | 运行时代码、React、Node-only helper |
 
+## 不预置组合形态
+
+单入口、多应用、运行期组合（Module Federation）都是派生项目的决策，骨架不预置：
+
+- 不建 `features/` 域，不提供模块数量或模块名参数，不内置宿主夹具。
+- 新增域只改派生项目自己的 `pnpm-workspace.yaml` 与包；根 `dev` / `build` / `check` / `env:init`
+  靠 `pnpm -r --if-present` 自动覆盖，不需要改骨架。
+- 模块入口契约（`exports` 只暴露 `routes` / `meta`）写在规则里，不落在脚手架上。
+
+理由是组合形态随产品演进变化：预置进骨架会让每次变化都要求改骨架、打 tag、重建派生项目，而规则可以
+随 `sync-architecture-rules` 下发给已有项目。
+
 ## 应用独立部署
 
 每个应用自己出包、自己部署，根不参与发布编排：
