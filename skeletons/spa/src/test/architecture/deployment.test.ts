@@ -46,8 +46,8 @@ describe('SPA deployment contract', () => {
 
     expect(viteConfig).toContain("fileName: 'version.json'");
     expect(viteConfig).not.toContain('outDir');
-    expect(nginxConfig).toContain('root <web-root>');
-    expect(nginxConfig).toContain('try_files $uri $uri/ /<entry-name>/index.html');
+    expect(nginxConfig).toContain('root <base-root>');
+    expect(nginxConfig).toContain('try_files $uri $uri/ <base-prefix>/index.html');
     // /api/ 归后端服务占用，前端固定用 /spa-api/ 并重写回后端的 /api/**。
     expect(nginxConfig).toContain('location /spa-api/');
     expect(nginxConfig).toContain('proxy_pass <api-pass>');
@@ -62,7 +62,8 @@ describe('SPA deployment contract', () => {
     const releaseConfig = JSON.parse(await readProjectFile('config/deploy/release.json'));
 
     expect(releaseConfig.releaseModel).toBe('symlink');
-    expect(releaseConfig.basePath).toBe(`/${releaseConfig.entryName}/`);
+    // 默认根路径部署是 /；需要挂子路径时才是 /<entry-name>/，两种都必须被接受。
+    expect(['/', `/${releaseConfig.entryName}/`]).toContain(releaseConfig.basePath);
     expect(releaseConfig.appRoot.startsWith(`${releaseConfig.webRoot}/`)).toBe(false);
   });
 });
