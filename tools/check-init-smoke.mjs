@@ -16,7 +16,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -487,7 +487,7 @@ function checkEnvAndStaging() {
   const workdir = mkdtempSync(join(tmpdir(), 'skeleton-env-'));
   const target = join(workdir, 'smoke-env');
   const projectId = 'smoke-env';
-  const expectedBasePath = `/${projectId}/`;
+  const expectedBasePath = '/';
 
   try {
     execFileSync(
@@ -536,6 +536,37 @@ function checkEnvAndStaging() {
     }).trim();
     if (branch !== 'main') {
       failures.push(`git: 默认分支应为 main，实际 ${branch}`);
+    }
+
+    // 默认部署契约：basePath 为根路径；同时必须仍支持 /<entry-name>/ 子路径。
+    const releaseConfigPath = join(target, 'config', 'deploy', 'release.json');
+    const releaseConfig = JSON.parse(readFileSync(releaseConfigPath, 'utf8'));
+    if (releaseConfig.basePath !== '/') {
+      failures.push(`release.json: 默认 basePath 应为 /，实际 ${releaseConfig.basePath}`);
+    }
+
+    const renderer = join(target, 'scripts', 'render-nginx.mjs');
+    const template = join(target, 'docs', 'deployment', 'nginx.example.conf');
+    const renderNginx = (configPath, outDir) =>
+      execFileSync(process.execPath, [renderer, '--config', configPath, '--template', template, '--out', outDir], {
+        cwd: target,
+        stdio: 'pipe',
+      });
+
+    const rootOut = join(workdir, 'nginx-root');
+    renderNginx(releaseConfigPath, rootOut);
+    const rootConf = readFileSync(join(rootOut, `${projectId}.conf`), 'utf8');
+    if (!/location \/ \{/u.test(rootConf) || !/location = \/version\.json/u.test(rootConf)) {
+      failures.push('nginx: 根路径部署渲染结果缺少根 location 或 /version.json');
+    }
+
+    const subConfigPath = join(workdir, 'release-subpath.json');
+    writeFileSync(subConfigPath, `${JSON.stringify({ ...releaseConfig, basePath: `/${projectId}/` }, null, 2)}\n`);
+    const subOut = join(workdir, 'nginx-subpath');
+    renderNginx(subConfigPath, subOut);
+    const subConf = readFileSync(join(subOut, `${projectId}.conf`), 'utf8');
+    if (!new RegExp(`location = /${projectId}/version\\.json`, 'u').test(subConf)) {
+      failures.push('nginx: 子路径部署渲染结果缺少 /<entry-name>/ 前缀（部署契约不应只支持根路径）');
     }
 
     const readme = readFileSync(join(target, 'README.md'), 'utf8');

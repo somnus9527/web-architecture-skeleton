@@ -96,10 +96,13 @@ bash scripts/build.sh --env prod --artifact ./spa-<release>.tar.gz --release-id 
 ```bash
 APP_ENV=prod \
 VITE_APP_TITLE="SPA Application" \
-VITE_APP_BASE_PATH=/spa-app/ \
+VITE_APP_BASE_PATH=/ \
 VITE_API_BASE_URL=/spa-api \
 pnpm build:prod
 ```
+
+`VITE_APP_BASE_PATH` 默认是根路径 `/`；需要把应用挂在同一域名的子路径下时改成 `/<project-id>/`
+（与 `release.json` 的 `basePath` 保持一致）。
 
 ## 发布与重载
 
@@ -118,13 +121,14 @@ bash scripts/deploy.sh release --artifact ./spa-<release>.tar.gz \
 Nginx 负责：
 
 - 直接提供 `dist/` 中的 `index.html`、`version.json` 和 hash assets
-- 对 history 路由执行 `try_files ... /<project-id>/index.html`
+- 对 history 路由执行 `try_files ... <base-path>index.html`（根部署 `<base-path>` 为空，子路径为 `/<project-id>/`）
 - 将 `/spa-api/` 同源反代到后端 upstream，并重写回后端的 `/api/**`
 - 禁止缓存 `index.html` 和 `version.json`
 - 对 `assets/**` 设置一年 immutable 缓存
 
-`VITE_APP_BASE_PATH`、React Router basename 和 Nginx location 必须一致。Nginx `root` 指向
-`config/deploy/release.json` 的 `webRoot`，入口软链 `<webRoot>/<entryName>` 指向 `appRoot/current`；
+`VITE_APP_BASE_PATH`、React Router basename 和 Nginx location 必须一致。Nginx `root` 的取法随部署形态变化：
+根部署（`basePath=/`）指向入口槽位 `<webRoot>/<entryName>`，子路径部署（`basePath=/<entryName>/`）
+指向 `config/deploy/release.json` 的 `webRoot`；入口软链 `<webRoot>/<entryName>` 指向 `appRoot/current`。
 `appRoot` 不在 web root 内，历史 release 和运行时 env 不会被公网读到。
 
 ## 发布后检查

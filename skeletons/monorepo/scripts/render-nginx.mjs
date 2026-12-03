@@ -112,10 +112,14 @@ function validateReleaseConfig(config) {
   }
 
   if (config.variant === 'spa') {
-    if (typeof config.basePath !== 'string' || !/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/u.test(config.basePath)) {
-      errors.push('basePath 必须是 /<entry-name>/ 形式。');
-    } else if (config.basePath !== `/${config.entryName}/`) {
-      errors.push('basePath 的首段必须与 entryName 一致。');
+    if (typeof config.basePath !== 'string' || config.basePath.length === 0) {
+      errors.push('basePath 必须是非空字符串：根路径写 "/"，子路径写 "/<entry-name>/"。');
+    } else if (config.basePath !== '/') {
+      if (!/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/u.test(config.basePath)) {
+        errors.push('basePath 必须是 "/" 或 "/<entry-name>/" 形式。');
+      } else if (config.basePath !== `/${config.entryName}/`) {
+        errors.push('basePath 的子路径首段必须与 entryName 一致。');
+      }
     }
     if (typeof config.webRoot !== 'string' || !isAbsolute(config.webRoot)) {
       errors.push('webRoot 必须是绝对路径。');
@@ -240,6 +244,16 @@ function renderMultiple(renderedApps) {
       throw new Error(`同一 publicHost(${host}) 的 entryName 必须唯一。`);
     }
 
+    const basePaths = entries.map((entry) => entry.config.basePath ?? '/');
+    if (new Set(basePaths).size !== basePaths.length) {
+      throw new Error(`同一 publicHost(${host}) 的 basePath 必须唯一。`);
+    }
+    if (basePaths.includes('/') && entries.length > 1) {
+      throw new Error(
+        `同一 publicHost(${host}) 下根路径 basePath "/" 只能单独部署；多应用请使用 /<entry-name>/ 子路径。`,
+      );
+    }
+
     const sections = entries.map((entry) => extractAppSections(entry.rendered));
     blocks.push(`${sections[0].head}${sections.map((section) => section.fragment).join('')}${sections[0].tail}`);
   }
@@ -254,13 +268,18 @@ function renderTemplate(template, values) {
     output = output.replace(/[ \t]*# <api-proxy-start>[\s\S]*?# <api-proxy-end>[ \t]*\n?/u, '');
   }
 
+  // 根路径部署（basePath=/）没有需要 308 的入口子路径，整段移除。
+  if (values['base-prefix'] === '') {
+    output = output.replace(/[ \t]*# <entry-redirect-start>[\s\S]*?# <entry-redirect-end>[ \t]*\n?/u, '');
+  }
+
+  // 空值也要替换：根路径的 base-prefix 就是空串，不能留下占位符。
   for (const [key, value] of Object.entries(values)) {
-    if (value) {
-      output = output.replaceAll(`<${key}>`, value);
-    }
+    output = output.replaceAll(`<${key}>`, value ?? '');
   }
 
   output = output.replace(/^[ \t]*# <api-proxy-(?:start|end)>[ \t]*\n/gmu, '');
+  output = output.replace(/^[ \t]*# <entry-redirect-(?:start|end)>[ \t]*\n/gmu, '');
 
   const leftovers = [...new Set([...output.matchAll(PLACEHOLDER)].map((match) => match[0]))].filter(
     (placeholder) => placeholder !== '<app-locations-start>' && placeholder !== '<app-locations-end>',
@@ -326,11 +345,19 @@ function buildApiPass(config) {
  * @returns {Record<string, string>} 占位符取值。
  */
 function buildValues(config, dropApi = false) {
+  const webRoot = config.webRoot ?? '';
+  const trimmedWebRoot = webRoot.replace(/\/+$/u, '');
+  const isSpa = config.variant === 'spa';
+  const isRootDeploy = isSpa && (config.basePath ?? '/') === '/';
+
   return {
     'public-host': config.publicHost,
     'entry-name': config.entryName,
     'app-root': config.appRoot,
-    'web-root': config.webRoot ?? '',
+    'web-root': webRoot,
+    // 子路径部署：location 前缀是 /<entry-name>；根路径部署：前缀为空，root 直接指向入口槽位。
+    'base-prefix': isSpa && !isRootDeploy ? `/${config.entryName}` : '',
+    'base-root': isRootDeploy ? `${trimmedWebRoot}/${config.entryName}` : webRoot,
     'api-upstream': dropApi ? '' : (config.apiUpstream ?? ''),
     'api-pass': dropApi ? '' : buildApiPass(config),
     'app-upstream': config.appUpstream ?? '',

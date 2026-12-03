@@ -56,7 +56,7 @@ const BOOLEAN_FLAGS = ['dry-run', 'no-install', 'no-git', 'skip-check', 'help'];
 /**
  * 本层接受、且必须取值的参数。
  */
-const VALUE_FLAGS = ['type', 'name', 'target', 'apps', 'ref', 'repo', 'source', 'contract'];
+const VALUE_FLAGS = ['type', 'name', 'target', 'apps', 'ref', 'repo', 'source', 'contract', 'base-path'];
 
 /**
  * 生成项目的默认分支。`git init` 会受全局 init.defaultBranch 影响，
@@ -387,8 +387,10 @@ function main() {
   if (options.help) {
     process.stdout.write(
       '用法：node tools/scaffold.mjs --type <spa|ssr|rn|monorepo> --name <id> [--target <dir>] ' +
-        '[--apps spa:web,ssr:site] [--ref <tag>] [--repo <url>] [--source <dir>] [--contract <n>] ' +
-        '[--no-install] [--no-git] [--skip-check] [--dry-run]\n' +
+        '[--apps spa:web,ssr:site] [--base-path /|<entry-name>/] [--ref <tag>] [--repo <url>] [--source <dir>] ' +
+        '[--contract <n>] [--no-install] [--no-git] [--skip-check] [--dry-run]\n' +
+        '--base-path 只用于单应用 spa：缺省为根路径 /，也可显式指定与项目 ID 一致的 /<entry-name>/。' +
+        'monorepo 各应用的 base path 在各自 config/deploy/release.json 与 env 中配置。\n' +
         '后端关系不在这一层：单应用一律按纯前端生成，--backend-root / --no-backend 是脚手架内部' +
         '传给 tools/init/* 的参数，不需要也不应该传给脚手架。\n',
     );
@@ -408,6 +410,12 @@ function main() {
     throw new Error(
       `技能契约不匹配：当前脚手架要求 contract=${SKILL_CONTRACT_VERSION}，技能传入 ${options.contract}；` +
         '请运行 npx skills update 更新技能后重试。',
+    );
+  }
+
+  if (options['base-path'] !== undefined && type !== 'spa') {
+    throw new Error(
+      '--base-path 只适用于单应用 spa：缺省根路径 /；monorepo 各应用在各自 config/deploy/release.json 与 env 中配置。',
     );
   }
 
@@ -451,6 +459,9 @@ function main() {
       const initArgs = [join(source.repoRoot, 'tools', 'init', `${type}.mjs`), '--root', staging];
       if (type === 'spa' || type === 'ssr') {
         initArgs.push('--no-backend');
+      }
+      if (type === 'spa' && options['base-path'] !== undefined) {
+        initArgs.push('--base-path', String(options['base-path']));
       }
       initArgs.push(name);
       run(process.execPath, initArgs, staging);

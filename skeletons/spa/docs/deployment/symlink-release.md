@@ -33,7 +33,7 @@ webRoot/<entryName>            # 固定槽位，部署期间不变
 ```
 
 - `entryName` 是**部署实例键**：默认等于 `projectId`；同机多环境用 `b2b-staging` 这类后缀。
-- SPA 要求 `basePath` 首段与 `entryName` 一致；`appRoot` 不得位于 `webRoot` 内。
+- SPA 的 `basePath` 支持两种形态：根部署 `/`（默认），或子路径 `/<entryName>/`（首段必须与 `entryName` 一致）；`appRoot` 不得位于 `webRoot` 内。
 - SSR 没有 web root，`appRoot` 默认 `/opt/<entryName>`，Nginx 反代到 `appUpstream`。
 
 ## 2. 目录布局
@@ -111,13 +111,20 @@ bash scripts/deploy.sh rollback --to <id>  # 指定版本
 ## 4. Nginx 契约
 
 ```nginx
-root /var/www;                       # 不是 appRoot
+# 根路径部署（basePath=/）
+root /var/www/<entryName>;           # 直接指向入口槽位，不是 appRoot
+location / {
+    try_files $uri $uri/ /index.html;
+}
+
+# 子路径部署（basePath=/<entryName>/）
+root /var/www;                       # 持有槽位的 webRoot
 location /<entryName>/ {
     try_files $uri $uri/ /<entryName>/index.html;
 }
 ```
 
-- `root` 保持在 `webRoot`，入口软链提供 `/<entryName>` 这一层路径；这样 `basePath` 不会在 URI 里出现两次。
+- 子路径部署时 `root` 保持在 `webRoot`，入口软链提供 `/<entryName>` 这一层路径；根路径部署时 `root` 指向 `webRoot/<entryName>` 槽位，路径不再额外加前缀。两种形态都由 `render-nginx.mjs` 按 `release.json` 的 `basePath` 自动选择。
 - 具体 server 块由 `scripts/render-nginx.mjs` 从 `docs/deployment/nginx.example.conf` 渲染，输出到 `dist/.deploy/nginx/<entryName>.conf`；线上由运维一次性放置并 include，之后不随版本变。
 - 回滚不会恢复 Nginx 配置，所以配置必须静态。
 

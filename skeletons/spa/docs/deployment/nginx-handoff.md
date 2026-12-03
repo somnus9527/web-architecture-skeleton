@@ -2,14 +2,14 @@
 
 发布前由应用 owner 与运维共同确认：
 
-| 配置                 | 取值来源 / 默认                                        |
-| -------------------- | ------------------------------------------------------ |
-| `VITE_APP_BASE_PATH` | `/<entry-name>/`，与 `release.json` 的 basePath 一致   |
-| Nginx `root`         | `release.json` 的 `webRoot`（默认 `/var/www`）         |
-| 入口槽位             | `<webRoot>/<entryName>` -> `<appRoot>/current`         |
-| 发布根               | `release.json` 的 `appRoot`（默认 `/srv/<entryName>`） |
-| API location         | `/spa-api/`（重写回后端 `/api/**`）                    |
-| API upstream         | `release.json` 的 `apiUpstream`                        |
+| 配置                 | 取值来源 / 默认                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `VITE_APP_BASE_PATH` | `/`（默认根部署）或 `/<entry-name>/`，与 `release.json` 的 basePath 一致                    |
+| Nginx `root`         | 根部署：`<webRoot>/<entryName>`；子路径部署：`release.json` 的 `webRoot`（默认 `/var/www`） |
+| 入口槽位             | `<webRoot>/<entryName>` -> `<appRoot>/current`                                              |
+| 发布根               | `release.json` 的 `appRoot`（默认 `/srv/<entryName>`）                                      |
+| API location         | `/spa-api/`（重写回后端 `/api/**`）                                                         |
+| API upstream         | `release.json` 的 `apiUpstream`                                                             |
 
 交接必须提供：
 

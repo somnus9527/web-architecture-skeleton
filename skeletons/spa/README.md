@@ -30,14 +30,15 @@ $initialize-project
 
 单应用一律按纯前端生成，初始化时不问后端关系（`--no-backend` 是脚手架内部参数，不需要传）。
 初始化器会自动追加 `-web`，同步应用标题、base path、版本刷新标识和项目文档。API upstream、
-正式域名与 Nginx server name 仍由发布环境配置，配套后端在初始化之后单独绑定。
+正式域名与 Nginx server name 仍由发布环境配置，配套后端在初始化之后单独绑定。base path 默认是根路径
+`/`；需要挂在同域子路径时用 `--base-path /<entry-name>/`。
 
 默认派生关系：
 
 ```text
 package name      = <project-id>-web
-browser base path = /<project-id>/
-version endpoint  = /<project-id>/version.json
+browser base path = /                     # 或 --base-path /<entry-name>/ 指定子路径
+version endpoint  = /version.json         # 子路径时为 /<entry-name>/version.json
 ```
 
 `spa-app`、`spa-app-web` 和 `SPA Application` 都是待替换占位值。

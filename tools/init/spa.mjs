@@ -75,6 +75,7 @@ function parseArguments() {
   let backendRoot;
   let noBackend = false;
   let packageName;
+  let basePath;
   const projectArguments = [];
 
   for (let index = 0; index < argumentsList.length; index += 1) {
@@ -102,6 +103,13 @@ function parseArguments() {
       }
       packageName = value;
       index += 1;
+    } else if (argument === '--base-path') {
+      const value = argumentsList[index + 1];
+      if (!value || value.startsWith('--')) {
+        throw new Error('--base-path 必须提供 / 或 /<项目-ID>/。');
+      }
+      basePath = value;
+      index += 1;
     } else if (argument.startsWith('--')) {
       throw new Error(`未知参数: ${argument}`);
     } else {
@@ -111,7 +119,7 @@ function parseArguments() {
 
   if (projectArguments.length !== 1) {
     throw new Error(
-      '用法: node tools/init/spa.mjs [--dry-run] [--root <dir>] [--package-name <name>] (--backend-root <path>|--no-backend) <project-id>',
+      '用法: node tools/init/spa.mjs [--dry-run] [--root <dir>] [--package-name <name>] [--base-path /|<entry-name>/] (--backend-root <path>|--no-backend) <project-id>',
     );
   }
   if (Boolean(backendRoot) === noBackend) {
@@ -123,7 +131,32 @@ function parseArguments() {
     projectId: normalizeProjectId(projectArguments[0]),
     backendRoot: backendRoot ?? 'N/A',
     packageName,
+    basePath,
   };
+}
+
+/**
+ * 规范化部署基础路径。
+ *
+ * 默认是根路径 `/`；也允许与项目 ID 一致的子路径 `/<project-id>/`（多应用同域部署）。
+ * 除此之外不接受任何自定义值，避免 Vite base、Router basename 与 Nginx location 三处漂移。
+ *
+ * @param {string|undefined} value - 用户提供的 base path。
+ * @param {string} projectId - 项目 ID，也是部署 entryName。
+ * @returns {string} 规范化后的 `/` 或 `/<project-id>/`。
+ */
+function normalizeBasePath(value, projectId) {
+  const normalizedValue = (value ?? '/').trim();
+  if (normalizedValue === '' || normalizedValue === '/') {
+    return '/';
+  }
+
+  const candidate = `/${normalizedValue.replace(/^\/+|\/+$/gu, '')}/`;
+  if (candidate !== `/${projectId}/`) {
+    throw new Error(`--base-path 只支持根路径 / 或与项目 ID 一致的 /${projectId}/，收到：${value}`);
+  }
+
+  return candidate;
 }
 
 /**
@@ -131,15 +164,17 @@ function parseArguments() {
  *
  * @param {string} projectId - 基础项目 ID。
  * @param {string} backendRoot - 配套后端相对路径或 N/A。
+ * @param {string|undefined} packageName - 显式包名。
+ * @param {string|undefined} basePath - 部署基础路径；缺省为根路径 `/`。
  * @returns {Record<string, string>} 所有派生值。
  */
-function deriveProjectValues(projectId, backendRoot, packageName) {
+function deriveProjectValues(projectId, backendRoot, packageName, basePath) {
   return {
     projectId,
     appName: packageName ?? `${projectId}-web`,
     backendRoot,
     deliveryDocRoot: backendRoot === 'N/A' ? '.' : backendRoot,
-    basePath: `/${projectId}/`,
+    basePath: normalizeBasePath(basePath, projectId),
     initializationDate: formatLocalDate(new Date()),
     entryName: projectId,
     entryLink: `/var/www/${projectId}`,
@@ -560,8 +595,8 @@ function assertNoRuntimePlaceholders() {
  * @returns {void}
  */
 function initializeProject() {
-  const { dryRun, projectId, backendRoot, packageName } = parseArguments();
-  const values = deriveProjectValues(projectId, backendRoot, packageName);
+  const { dryRun, projectId, backendRoot, packageName, basePath } = parseArguments();
+  const values = deriveProjectValues(projectId, backendRoot, packageName, basePath);
   assertPristineSkeleton();
   const changedFiles = [...replaceRuntimeIdentity(values, dryRun), ...updateProjectDocuments(values, dryRun)];
 
