@@ -1,3 +1,4 @@
 #!/usr/bin/env sh
 pnpm exec lint-staged
 node scripts/check-repo-hygiene.mjs --staged
+node scripts/check-changed-workspace.mjs --staged

@@ -3,6 +3,7 @@
 ## Always-on
 
 - 门禁默认 Changed：`pnpm verify:push:changed`（只跑本次改动命中的 lint / 安全 / 架构测试 / typecheck）。**交付、声明完成与合并之前必须手动跑一次 Full `pnpm quality:check` 并确认通过**；`pnpm verify:push`（Fast）只用于本地迭代。
+- pre-commit = `lint-staged` + `check-staged.mjs --staged`（卫生 / 安全 / 架构分片等，只扫暂存文件，保持秒级）。
 - 本仓库是可复制的 React SPA 项目骨架，不是正式业务应用。
 - 本仓库承载前端与共享规则；Java 后端规则不随前端骨架分发。
 - 新应用复制后，必须先完成项目变量绑定和 SPA 初始化清单。

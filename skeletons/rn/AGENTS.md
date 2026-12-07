@@ -11,6 +11,7 @@
 ## Always-on
 
 - 门禁默认 Changed：`pnpm verify:push:changed`（只跑本次改动命中的 lint / 安全 / 架构测试 / typecheck）。**交付、声明完成与合并之前必须手动跑一次 Full `pnpm quality:check` 并确认通过**；`pnpm verify:push`（Fast）只用于本地迭代。
+- pre-commit 只跑 `check-repo-hygiene.mjs --staged`：拦 env / 密钥 / 大文件，保持秒级。
 - 始终使用简体中文回复。
 - 本仓库遵循公司统一的 React Native 应用开发规范。所有规则文件位于 `docs/rules/rn/`，所有可复用模版位于 `docs/rules/rn/templates/`。新加入的开发者从本文件出发即可读全规范，不需要外部资源。
 - 技术栈基线：Expo Router + Expo SDK + React + React Native + TypeScript + React Query + Zustand + React Native Paper（仅作为底层 UI provider，业务侧通过 wrapper 使用）+ i18next + SecureStore + AsyncStorage + Jest + React Native Testing Library。所有依赖默认使用**最新稳定版**；具体版本由 `package.json` 锁定，升级遵循 `docs/rules/rn/dependencies.md`。

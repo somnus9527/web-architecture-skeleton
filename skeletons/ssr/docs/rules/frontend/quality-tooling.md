@@ -167,6 +167,7 @@ CI 可选地再跑一遍同一命令作为第二道防线。
 - **命令是契约**：任何平台（GitHub Actions、云效 Flow、Gitee Go、Jenkins）只要执行 `pnpm quality:check`，门禁就是等价的。
 - `verify-gates.mjs` 对 CI workflow 采取「有则校验、无则不失败」，但要求 `.husky/pre-push` 必须存在且调用门禁档位——
   没有本地 hook 的项目，等于没有门禁。
+- monorepo 的 pre-commit 由根 hook 分派：`lint-staged` + 根卫生扫描之后，只对暂存区命中的包跑各自的 `check:staged`，没有该脚本的包跳过。
 - hook 可以被 `git push --no-verify` 绕过，这是 Git 的固有行为；把它当「防误提交」而不是「不可绕过」，绕过时必须补跑一次。
 - pre-commit 不再承担重活：不在提交时跑 build / 覆盖率，避免每次 commit 几十秒。
 

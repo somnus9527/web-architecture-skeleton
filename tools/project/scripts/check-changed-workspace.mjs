@@ -3,11 +3,13 @@
  * monorepo 根的增量检查：只对本次改动命中的 workspace 包跑各自的检查。
  *
  * 用法：node scripts/check-changed-workspace.mjs --base @{push}
+ *       node scripts/check-changed-workspace.mjs --staged   # pre-commit，只看暂存区
  *
  * 选档规则：
  * - 包内改动：优先 `check:changed`，其次 `quality:check`，再次 typecheck / lint / test 里存在的子集；
  * - `packages/*` 改动：额外对 apps/* 与 features/* 跑 typecheck（共享包的下游）；
- * - 根目录文件改动：不做包级检查，交给根的结构校验（check:workspace / check:config / check:hygiene）。
+ * - 根目录文件改动：不做包级检查，交给根的结构校验（check:workspace / check:config / check:hygiene）；
+ * - `--staged`：pre-commit 模式，只对暂存区命中的包跑各自的 `check:staged`，没有该脚本的包跳过。
  */
 
 import { execFileSync } from 'node:child_process';
@@ -51,6 +53,23 @@ function listChangedFiles(base) {
   }
 
   return [];
+}
+
+/**
+ * 取暂存区文件（相对当前目录）。
+ *
+ * @returns {string[]} 暂存文件。
+ */
+function listStagedFiles() {
+  try {
+    return execFileSync('git', ['diff', '--cached', '--name-only', '--relative', '--diff-filter=ACMR'], {
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -187,6 +206,29 @@ function runPackage(pkg, base) {
   }
 }
 
+const packages = readPackages(expandPatterns(readWorkspacePatterns()));
+
+if (process.argv.includes('--staged')) {
+  const stagedFiles = listStagedFiles();
+  const touched = packages.filter((pkg) => stagedFiles.some((file) => packageOf(file, packages) === pkg));
+
+  if (touched.length === 0) {
+    process.stdout.write('提交检查：暂存区没有命中任何包，跳过\n');
+    process.exit(0);
+  }
+
+  for (const pkg of touched) {
+    if (!pkg.scripts['check:staged']) {
+      process.stdout.write(`- ${pkg.dir}: 没有 check:staged，跳过\n`);
+      continue;
+    }
+    runScript(pkg, 'check:staged', null);
+  }
+
+  process.stdout.write('\n提交检查通过（完整结论以交付前的 Full 档为准）\n');
+  process.exit(0);
+}
+
 const base = readBase();
 const files = listChangedFiles(base);
 if (files.length === 0) {
@@ -194,7 +236,6 @@ if (files.length === 0) {
   process.exit(0);
 }
 
-const packages = readPackages(expandPatterns(readWorkspacePatterns()));
 const affected = packages.filter((pkg) => files.some((file) => packageOf(file, packages) === pkg));
 
 if (affected.length === 0) {
