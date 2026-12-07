@@ -8,7 +8,8 @@
     "check-config-layout.mjs",
     "deploy-smoke.sh",
     "render-compose.mjs",
-    "render-nginx.mjs"
+    "render-nginx.mjs",
+    "check-changed-workspace.mjs"
   ],
   "sharedAssets": {
     "hooks": false,

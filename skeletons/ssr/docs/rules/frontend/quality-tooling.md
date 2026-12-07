@@ -62,7 +62,8 @@ Node 与 pnpm 的版本各自只有一个权威来源,不允许在 CI 里再写�
 `quality:check` 已串联 `check:gates`、`check:config`、`check:hygiene`、`check:security` 与 `check:architecture`。
 本地提交前由 pre-commit 运行 `check-staged.mjs --staged`（卫生 + 安全 + 后续 UI 分片）；commit-msg
 先跑 commitlint，再按 staged 文件要求 `Security-Review` / `UI-Catalog` / `Dependency` 证据；pre-push
-只跑 `check:changed.mjs` 的增量影响检查，不跑全量架构测试。CI 运行 `--tracked` 全量检查，是最终权威。
+默认只跑 `check:changed.mjs` 的增量影响检查，不跑全量架构测试；`quality:check` 在交付 / 合并前手动跑一次，
+CI 可选地再跑一遍同一命令作为第二道防线。
 
 卫生阈值与白名单集中在 `config/policy/repo-hygiene.json`，按实际素材规模调整；
 `config/env/.env.example` 是公开配置契约，新增变量先改契约再改本地文件。
@@ -155,33 +156,34 @@ Node 与 pnpm 的版本各自只有一个权威来源,不允许在 CI 里再写�
 
 派生项目的托管平台不确定（GitHub / 云效 Codeup / Gitee / 私有 GitLab），所以不要把门禁押在 GitHub Actions 上：
 
-| 阶段       | 跑什么                                                            | 目的                                                               |
-| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| pre-commit | `lint-staged` + `check-staged.mjs`（暂存文件静态扫描 + 架构分片） | 秒级反馈，挡住能静态判定的问题                                     |
-| pre-push   | `pnpm quality:check`（与 CI 完全相同的一整套）                    | 真正门禁：不依赖任何托管平台的 CI                                  |
-| CI（可选） | 同一条 `pnpm quality:check`                                       | 第二道防线；GitHub 模板自带 workflow，换平台就换调用方式，命令不变 |
+| 阶段          | 跑什么                                                            | 目的                                              |
+| ------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
+| pre-commit    | `lint-staged` + `check-staged.mjs`（暂存文件静态扫描 + 架构分片） | 秒级反馈，挡住能静态判定的问题                    |
+| pre-push      | `pnpm verify:push:changed`（Changed 档：只跑本次改动命中的检查）  | 默认门禁：不依赖任何托管平台                      |
+| 交付 / 合并前 | `pnpm quality:check`（Full 档：整套）                             | 最终结论；CI 可选地再跑一遍同一命令作为第二道防线 |
 
 约定：
 
 - **命令是契约**：任何平台（GitHub Actions、云效 Flow、Gitee Go、Jenkins）只要执行 `pnpm quality:check`，门禁就是等价的。
-- `verify-gates.mjs` 对 CI workflow 采取「有则校验、无则不失败」，但要求 `.husky/pre-push` 必须存在且跑全量门禁——
+- `verify-gates.mjs` 对 CI workflow 采取「有则校验、无则不失败」，但要求 `.husky/pre-push` 必须存在且调用门禁档位——
   没有本地 hook 的项目，等于没有门禁。
 - hook 可以被 `git push --no-verify` 绕过，这是 Git 的固有行为；把它当「防误提交」而不是「不可绕过」，绕过时必须补跑一次。
 - pre-commit 不再承担重活：不在提交时跑 build / 覆盖率，避免每次 commit 几十秒。
 
-## 门禁三档：Full（默认）/ Fast / Changed
+## 门禁三档：Changed（默认）/ Fast / Full
 
-push 门禁分三档，默认 Full；降档是**临时手段**，不是长期配置。
+push 门禁分三档，pre-push 默认 Changed，只查本次改动；Full 是交付 / 合并前必须补上的一次。
 
-| 档位         | 命令                       | 内容                                                        | 适用                        |
-| ------------ | -------------------------- | ----------------------------------------------------------- | --------------------------- |
-| Full（默认） | `pnpm quality:check`       | 全套：静态扫描 + 单测覆盖率 + 构建 + SRI + 许可证           | pre-push 默认；交付前必须过 |
-| Fast         | `pnpm verify:push`         | 去掉构建、SRI、覆盖率、许可证，保留静态扫描 / 单测 / format | 本地迭代想快一点            |
-| Changed      | `pnpm verify:push:changed` | 只跑本次变更命中的 lint / 安全 / 架构测试 / typecheck       | 小改动快速自检              |
+| 档位            | 命令                       | 内容                                                        | 适用                |
+| --------------- | -------------------------- | ----------------------------------------------------------- | ------------------- |
+| Changed（默认） | `pnpm verify:push:changed` | 只跑本次变更命中的 lint / 安全 / 架构测试 / typecheck       | pre-push 默认       |
+| Fast            | `pnpm verify:push`         | 去掉构建、SRI、覆盖率、许可证，保留静态扫描 / 单测 / format | 本地迭代想快一点    |
+| Full            | `pnpm quality:check`       | 全套：静态扫描 + 单测覆盖率 + 构建 + SRI + 许可证           | 交付 / 合并前必须过 |
 
-降档规则（AI 与人都适用）：
+monorepo 的 Full 是 `pnpm check`：根做 workspace / 配置 / 卫生 / 格式校验，再委派各应用跑 `quality:check`，最后 `pnpm build`。
 
-- **允许**把 `.husky/pre-push` 临时改成 `pnpm verify:push` 或 `pnpm verify:push:changed`，但这是本地加速，不是标准配置；
-- **一旦本次实施过程中降过档，实施完成、声明完成之前必须手动跑一次 `pnpm quality:check` 并确认通过**；
-- 交付/合并前一律以 Full 档结果为准；Fast / Changed 通过不能替代 Full；
+降档与升档规则（AI 与人都适用）：
+
+- **pre-push 默认只跑 Changed**；改动跨多个应用、动到构建或共享配置时，手动升到 Fast 或 Full；
+- **交付、声明完成、合并之前必须手动跑一次 Full 并确认通过**；Changed / Fast 通过不能替代 Full；
 - 不允许把 `quality:check` 删步骤来“降档”，只在三档之间切换。

@@ -15,5 +15,6 @@
     "frontend/frontend-security.md",
     "frontend/quality-tooling.md",
     "frontend/shared-capabilities.md"
-  ]
+  ],
+  "excludeScripts": ["check-changed-workspace.mjs"]
 }

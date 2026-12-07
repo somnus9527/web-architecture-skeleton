@@ -229,7 +229,7 @@ const preCommit = readIfExists(resolveWorkspaceFile('.husky/pre-commit'));
 check('pre-commit 调用卫生检查', /check-repo-hygiene|check-staged/u.test(preCommit));
 if (isWebVariant) {
   // monorepo 里 hook 由仓库根持有、作用于整个仓库，应用侧不重复要求；
-  // 推送时的全量门禁由根 pre-push 的 `pnpm check` 覆盖。
+  // 推送时的门禁由根 pre-push 的 Changed 档覆盖，Full 在交付 / 合并前手动跑。
   if (!isWorkspaceApp) {
     check('pre-commit 调用分片安全检查', /check-staged/u.test(preCommit));
 
@@ -252,7 +252,7 @@ const gateConfig = readJson('config/policy/repo-gates.json') ?? {};
 const ciCommands = gateConfig.ciCommands ?? ['check:hygiene', 'check:gates', 'test', 'build'];
 
 // 门禁权威在本地 hook：CI 可能是 GitHub Actions / 云效 Flow / Gitee Go，也可能是私有构建，
-// 因此 workflow 只做「有则校验」；没有 CI 不失败，但必须有 pre-push 全量门禁。
+// 因此 workflow 只做「有则校验」；没有 CI 不失败，但必须有 pre-push 门禁档位。
 const workflows = listFiles('.github/workflows', /\.ya?ml$/u);
 if (workflows.length > 0) {
   const workflowText = workflows.map((file) => readFileSync(join(ROOT, file), 'utf8')).join('\n');

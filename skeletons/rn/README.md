@@ -76,7 +76,7 @@ pnpm format:check
 pnpm check:hygiene  # 仓库卫生：env、密钥、体积、包管理器混用
 pnpm check:logs     # 日志事件目录：dot.case + 必须登记
 pnpm check:gates    # 门禁自检：脚本、CI、架构测试、变体绑定
-pnpm quality:check  # 一键跑完全部门禁（pre-push 自动执行）
+pnpm quality:check  # Full 档：交付 / 合并前手动执行（pre-push 默认只跑 Changed）
 ```
 
 测试约定：

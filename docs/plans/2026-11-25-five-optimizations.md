@@ -1501,3 +1501,22 @@ RN 之前已有 `ThemeProvider` + token + Paper 主题映射，但偏好不持�
 - `verify-gates.mjs`：pre-push 允许调用 `quality:check|verify:push`，并要求三档脚本齐备（monorepo 只要求自身 `check`）。
 - 规则：模板允许临时降档，但**本次实施降过档的，交付前必须手动跑一次 Full 并确认通过**；Fast/Changed 通过不能替代 Full。
 - 文档落点：`rules/frontend/quality-tooling.md`、`rules/rn/testing.md`、四个 `AGENTS.md`、spa/ssr `.agents/verification.md`。
+
+## 34. 第十四批：pre-push 默认改回 Changed（2026-12-07）
+
+背景：第 32 批把 pre-push 抬到 Full 后，每次 push 都要跑整套 `quality:check`（含 build / 覆盖率 / 许可证 / SRI），
+monorepo 还要再 `pnpm build` 所有应用；实际使用中大部分改动只碰一两个模块，等的是与改动无关的检查。
+改回「只查改动」，Full 留到交付 / 合并前，与第 32 批「不依赖托管平台 CI」的结论并不冲突。
+
+改动：
+
+| 项            | 内容                                                                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| pre-push      | spa / ssr / rn 改为 `pnpm verify:push:changed`；monorepo 改为 Changed 档（根结构校验 + 委派受影响包）                                                                                                        |
+| monorepo 增量 | 新增 `scripts/check-changed-workspace.mjs`：按 `pnpm-workspace.yaml` 的模式定位改动命中的包，优先 `check:changed`，其次 `quality:check`，再次 typecheck / lint / test；`packages/*` 改动额外补下游 typecheck |
+| materialize   | 支持 `excludeScripts`，monorepo 专属的增量脚本不再落进 spa / ssr                                                                                                                                             |
+| verify-gates  | 仍要求 pre-push 调用门禁档位，但不再要求它跑 Full；注释同步「Full 在交付 / 合并前手动跑」                                                                                                                    |
+| 文档          | `quality-tooling.md` 三档改为 Changed（默认）/ Fast / Full；四个 `AGENTS.md`、RN `testing.md`、变体 README 与 `verification.md` 同步                                                                         |
+
+取舍：Changed 档按设计不跑 build / 覆盖率 / 许可证 / SRI，也不扫未改动模块；交付、声明完成、合并前必须手动跑一次
+Full（`pnpm quality:check`，monorepo 为 `pnpm check`），Changed / Fast 通过不能替代 Full。

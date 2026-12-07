@@ -2,7 +2,7 @@
 
 ## Always-on
 
-- 门禁默认 Full：`pnpm check`。允许临时降档到 `pnpm verify:push`（Fast）或 `pnpm verify:push:changed`（Changed）；**只要本次实施降过档，交付前必须手动跑一次 `pnpm check` 并确认通过**。
+- 门禁默认 Changed：`pnpm verify:push:changed`（根结构校验 + 只对改动命中的应用 / 模块跑检查）。**交付、声明完成与合并之前必须手动跑一次 Full `pnpm check` 并确认通过**；`pnpm verify:push`（Fast）只用于本地迭代。
 - 根只做委派：`check` / `env:init` / `dev` / `build` 一律 `pnpm -r --if-present` 调应用自己的脚本，根不列举应用门禁、不生成应用 env、不写应用的 CI 步骤。应用脚本必须自包含，不得引用根才有的脚本。
 - 本仓库是 pnpm workspace 组织骨架，不是业务应用本身。
 - monorepo 只是多应用的组织方式：`apps/*` 下每个应用各自按类型遵守对应骨架的规范，workspace 层不覆盖应用变体规则。

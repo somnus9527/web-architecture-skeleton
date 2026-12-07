@@ -1,4 +1,4 @@
 #!/usr/bin/env sh
-# push 前跑与 CI 完全相同的全量门禁：与托管平台无关，GitHub / 云效 / Gitee 都靠这一层。
-# 跳过用 git push --no-verify，仅限紧急场景，且必须补跑一次 pnpm quality:check。
-pnpm quality:check
+# push 前只跑本次改动命中的检查（Changed 档）：与托管平台无关，GitHub / 云效 / Gitee 都靠这一层。
+# 交付 / 合并前必须手动补跑全量 pnpm quality:check；绕过用 git push --no-verify 时同样要补。
+pnpm verify:push:changed

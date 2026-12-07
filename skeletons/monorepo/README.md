@@ -41,7 +41,8 @@ scripts/
 pnpm install
 pnpm dev              # 并行启动所有应用
 pnpm build            # 委派：pnpm -r --if-present build
-pnpm check            # workspace 级校验（含根格式）+ pnpm -r --if-present run quality:check
+pnpm check            # Full 档：workspace 级校验（含根格式）+ pnpm -r --if-present run quality:check
+pnpm verify:push:changed  # Changed 档（pre-push 默认）：结构校验 + 只查改动命中的包
 pnpm check:workspace  # 只跑边界与继承校验
 pnpm env:init         # 委派各应用生成自己的本地 env
 pnpm --filter @repo/tools typecheck   # 单包窄验证

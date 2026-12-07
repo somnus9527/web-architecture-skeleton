@@ -304,7 +304,10 @@ function materialize(variant) {
 
   const projectScripts = join(ROOT, 'tools', 'project', 'scripts');
   const scriptTarget = join(ROOT, 'skeletons', variant, 'scripts');
-  const allowedScripts = manifest.projectScripts ?? readdirSync(projectScripts);
+  const excludedScripts = new Set(manifest.excludeScripts ?? []);
+  const allowedScripts = (manifest.projectScripts ?? readdirSync(projectScripts)).filter(
+    (name) => !excludedScripts.has(name),
+  );
   mkdirSync(scriptTarget, { recursive: true });
   for (const name of allowedScripts) {
     cpSync(join(projectScripts, name), join(scriptTarget, name));

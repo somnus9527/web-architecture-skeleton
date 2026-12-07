@@ -1,3 +1,4 @@
 #!/usr/bin/env sh
-# push 前跑模板的完整校验与构建；宿主无关，GitHub / 云效 / Gitee 都靠这一层。
-pnpm check && pnpm build
+# push 前只跑本次改动命中的检查（Changed 档）：根做结构校验，再委派受影响的应用 / 模块。
+# 交付 / 合并前必须手动补跑全量 pnpm check；绕过用 git push --no-verify 时同样要补。
+pnpm verify:push:changed
