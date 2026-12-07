@@ -82,6 +82,7 @@ function splitVendorChunk(id: string): string | undefined {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, fileURLToPath(new URL('../env', import.meta.url)), '');
   const mockApiTarget = env.MOCK_API_TARGET;
+  const mockSessionCookie = env.MOCK_SESSION_COOKIE?.trim();
   const devServerPort = normalizeDevServerPort(env.DEV_SERVER_PORT);
   const base = normalizeBasePath(env.VITE_APP_BASE_PATH);
   const releaseId = env.VITE_DEPLOYMENT_VERSION?.trim() || 'development';
@@ -127,6 +128,34 @@ export default defineConfig(({ mode }) => {
               target: mockApiTarget,
               changeOrigin: true,
               rewrite: (path) => path.replace(/^\/mock-api/, ''),
+              /**
+               * Prism 是无状态 mock：/auth/login 只返回响应体、不会下发会话 cookie，而业务端点又声明了
+               * cookie 鉴权，登录后的第一个业务请求就会被 401 打回登录页。这里只在 mock 代理上补一个
+               * 假会话 cookie，让登录链路能完整跑通；真实后端仍由服务端下发 HttpOnly cookie。
+               */
+              configure: (proxy) => {
+                if (!mockSessionCookie) {
+                  return;
+                }
+
+                proxy.on('proxyRes', (proxyRes, request) => {
+                  const path = (request.url ?? '').split('?')[0];
+
+                  if (proxyRes.statusCode !== 200) {
+                    return;
+                  }
+
+                  if (path.endsWith('/auth/login')) {
+                    proxyRes.headers['set-cookie'] = [
+                      `${mockSessionCookie}=mock; Path=/; HttpOnly; Secure; SameSite=Lax`,
+                    ];
+                  } else if (path.endsWith('/auth/logout')) {
+                    proxyRes.headers['set-cookie'] = [
+                      `${mockSessionCookie}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+                    ];
+                  }
+                });
+              },
             },
           }
         : undefined,

@@ -83,7 +83,7 @@ pnpm licenses:notice
 pnpm test:a11y   # 真实 Chromium + axe；首次需 pnpm quality:check
 ```
 
-`pnpm dev` 默认同时启动 Prism 与 Vite mock 模式。`config/env/.env.dev`、`.env.test`、`.env.prod` 不提交，
+`pnpm dev` 默认同时启动 Prism 与 Vite mock 模式；mock 登录的会话 cookie 由 dev 代理在登录/登出时设置或清除，仅本地生效。`config/env/.env.dev`、`.env.test`、`.env.prod` 不提交，
 本地用 `pnpm env:init <env>` 生成，CI/CD 直接注入。`quality:check` 中的 `build:prod` 需要
 `config/env/.env.prod`。
 
