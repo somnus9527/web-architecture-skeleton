@@ -286,8 +286,8 @@ function checkMonorepo() {
 
     // 编排层契约：根只委派，应用的聚合脚本不能被 hoist 删掉，否则根没有门禁可委派。
     const rootCheck = String(rootManifest.scripts?.check ?? '');
-    if (!rootCheck.includes('-r --if-present run quality:check')) {
-      failures.push('monorepo: 根 check 必须委派 pnpm -r --if-present run quality:check');
+    if (!/-r (?:--parallel )?--if-present run quality:check/u.test(rootCheck)) {
+      failures.push('monorepo: 根 check 必须委派 pnpm -r [--parallel] --if-present run quality:check');
     }
     const rootEnvInit = String(rootManifest.scripts?.['env:init'] ?? '');
     if (!rootEnvInit.includes('-r --if-present run env:init')) {

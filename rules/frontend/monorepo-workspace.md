@@ -46,7 +46,7 @@ packages/<package-name>/src/
 - 根只做委派：`dev` / `build` / `typecheck` / `lint` / `test` / `format:check` / `env:init` / `check` 一律用
   `pnpm -r --if-present run <script>` 调用子项目自己的脚本。
 - 根 `check` 只包含仓库级校验（包边界、根配置布局、仓库卫生）加一次
-  `pnpm -r --if-present run quality:check` 委派；不得在根重复列举应用门禁、不得在根生成应用 env、不得在根
+  `pnpm -r [--parallel] --if-present run quality:check` 委派（`--parallel` 只改并发方式，不改变委派关系）；不得在根重复列举应用门禁、不得在根生成应用 env、不得在根
   写应用专属的 CI 步骤。
 - 每个 `apps/*` 必须提供自包含的 `quality:check`，只调用自己的脚本，不引用仅根才有的脚本；新增或删除门禁
   只改应用，根不动。
