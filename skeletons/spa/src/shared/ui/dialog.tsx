@@ -1,5 +1,3 @@
-'use client';
-
 import { Modal } from 'antd';
 import type { ReactNode } from 'react';
 

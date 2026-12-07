@@ -1,5 +1,5 @@
 import type { IMetricItem, MetricTone } from '@/features/workspace/types/workspace.types';
-import { t } from '@/locale';
+import { useT } from '@/locale';
 import { Activity, CircleDollarSign, PackageCheck, ShieldAlert } from '@/shared/ui';
 
 /**
@@ -32,6 +32,7 @@ const ICONS = [CircleDollarSign, Activity, PackageCheck, ShieldAlert];
  * @returns 指标区节点。
  */
 export function MetricSection({ metrics, loading }: IMetricSectionProps) {
+  const t = useT();
   return (
     <section className="panel" data-testid="dashboard-metrics">
       <div className="metric-card__header">

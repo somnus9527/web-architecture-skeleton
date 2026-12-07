@@ -78,6 +78,49 @@ export class ApiError extends Error {
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim() ?? '';
 
 /**
+ * 默认请求超时时间；调用方可用自己的 `signal` 覆盖取消时机。
+ */
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+/**
+ * 组合调用方的取消信号与默认超时，浏览器不支持时退化为原信号。
+ *
+ * @param signal - 调用方传入的取消信号。
+ * @returns 传给 fetch 的取消信号。
+ */
+function buildRequestSignal(signal: AbortSignal | null | undefined): AbortSignal | undefined {
+  if (typeof AbortSignal.timeout !== 'function') {
+    return signal ?? undefined;
+  }
+
+  const timeoutSignal = AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
+
+  if (!signal) {
+    return timeoutSignal;
+  }
+
+  return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeoutSignal]) : signal;
+}
+
+/**
+ * 把响应文本解析成 JSON；空响应或非法 JSON 返回 null，由调用方决定语义。
+ *
+ * @param rawBody - 响应文本。
+ * @returns 解析结果或 null。
+ */
+function parseJsonBody(rawBody: string): unknown {
+  if (rawBody.trim() === '') {
+    return null;
+  }
+
+  try {
+    return JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 返回当前 API base URL；具体 mock / real 地址统一来自环境文件。
  *
  * @returns API base URL。
@@ -146,16 +189,27 @@ export async function apiRequest<TData>(path: string, init: RequestInit = {}): P
        */
       credentials: init.credentials ?? 'same-origin',
       headers,
+      signal: buildRequestSignal(init.signal),
     });
 
-    /* 会话失效或越权时立刻清除持久化会话，由路由守卫把用户送回登录页。 */
-    if (response.status === 401 || response.status === 403) {
+    /* 只有 401 代表会话失效；403 是已登录但无权限，保留会话交给页面呈现错误。 */
+    if (response.status === 401) {
       clearSession();
       logger.warn(LOG_EVENTS.API_SESSION_REJECTED, { path, status: response.status });
     }
 
-    const payload: unknown = await response.json();
+    const rawBody = await response.text();
+    const payload = parseJsonBody(rawBody);
     const envelope = readApiEnvelope<TData>(payload);
+
+    /* 204 或 2xx 空响应没有信封，按成功且无数据处理，避免把空 body 当成网络错误。 */
+    if (response.ok && (response.status === 204 || rawBody.trim() === '')) {
+      return {
+        data: null as TData,
+        code: SUCCESS_CODE,
+        codeMsg: null,
+      };
+    }
 
     if (!response.ok) {
       throw new ApiError(t('api.error.http'), {
@@ -185,6 +239,16 @@ export async function apiRequest<TData>(path: string, init: RequestInit = {}): P
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
+    }
+
+    /* AbortSignal.timeout 触发时抛出 TimeoutError；调用方主动取消仍按网络错误处理。 */
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      logger.warn(LOG_EVENTS.API_REQUEST_FAILED, { error, path, timeout: true });
+      throw new ApiError(t(resolveErrorMessageKey(ERROR_CODES.COMMON_TIMEOUT.code)), {
+        status: null,
+        code: ERROR_CODES.COMMON_TIMEOUT.code,
+        payload: error,
+      });
     }
 
     logger.warn(LOG_EVENTS.API_REQUEST_FAILED, { error, path });

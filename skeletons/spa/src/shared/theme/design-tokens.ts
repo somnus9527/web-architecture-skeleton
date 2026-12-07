@@ -79,7 +79,10 @@ export const designTokens = {
     borderRadius: 8,
   },
   typography: {
-    fontFamily:
-      'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+    /* antd 统一吃这个变量，实际字体栈由 <html lang> 在 tokens.css 里切换。 */
+    fontFamily: 'var(--font-sans)',
+    fontFamilyZh: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif",
+    fontFamilyEn: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    fontFamilyNumber: "Inter, 'SF Pro Display', ui-sans-serif, system-ui, sans-serif",
   },
 } as const;

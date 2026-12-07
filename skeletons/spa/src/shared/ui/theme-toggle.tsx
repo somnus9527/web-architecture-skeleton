@@ -1,5 +1,3 @@
-'use client';
-
 import { Button as AntdButton } from 'antd';
 
 import { useThemeMode } from '@/shared/theme/theme-mode-context';

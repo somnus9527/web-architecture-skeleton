@@ -1,8 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 import { LOG_EVENTS } from '@/shared/observability/events';
-import { t } from '@/locale';
-import { Button } from '@/shared/ui';
+import { ErrorFallback } from '@/shared/components/providers/error-fallback';
 import { logger } from '@/shared/services/logger';
 
 /**
@@ -73,19 +72,7 @@ export class ErrorBoundary extends Component<IErrorBoundaryProps, IErrorBoundary
    */
   render(): ReactNode {
     if (this.state.error) {
-      return (
-        <main className="page-center">
-          {/* 顶层错误兜底，避免用户看到空白页或技术栈错误。 */}
-          <section className="error-card">
-            <p className="error-card__title">{t('common.error.title')}</p>
-            <p className="error-card__description">{t('common.error.description')}</p>
-            {/* 重试入口用于重置错误边界状态。 */}
-            <div className="error-card__action">
-              <Button onClick={this.reset}>{t('common.retry')}</Button>
-            </div>
-          </section>
-        </main>
-      );
+      return <ErrorFallback onReset={this.reset} />;
     }
 
     return this.props.children;

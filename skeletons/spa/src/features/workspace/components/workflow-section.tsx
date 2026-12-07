@@ -1,5 +1,5 @@
 import type { IWorkflowStage } from '@/features/workspace/types/workspace.types';
-import { t } from '@/locale';
+import { useT } from '@/locale';
 
 /**
  * 流程区组件参数。
@@ -22,6 +22,7 @@ interface IWorkflowSectionProps {
  * @returns 流程区节点。
  */
 export function WorkflowSection({ stages, loading }: IWorkflowSectionProps) {
+  const t = useT();
   return (
     <section className="panel" data-testid="dashboard-workflow">
       <h2 className="panel__title">{t('dashboard.workflow.title')}</h2>

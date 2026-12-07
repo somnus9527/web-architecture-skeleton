@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { AppShell } from '@/app/shell/app-shell';
 import { RequireSession } from '@/router/require-session';
 import { ROUTE_PATHS } from '@/router/route-paths';
+import { RouteError } from '@/shared/components/router/route-error';
 import { RouteFallback } from '@/shared/components/router/route-fallback';
 import { appEnv } from '@/shared/config/app-env';
 
@@ -12,42 +13,48 @@ import { appEnv } from '@/shared/config/app-env';
 export const router = createBrowserRouter(
   [
     {
-      path: ROUTE_PATHS.login,
-      lazy: () => import('@/features/auth/pages/login-page'),
-    },
-    {
-      element: <RequireSession />,
+      /* 路径无关的根路由只挂 errorElement，兜住懒加载失败等路由级错误。 */
+      errorElement: <RouteError />,
       children: [
         {
-          element: <AppShell />,
+          path: ROUTE_PATHS.login,
+          lazy: () => import('@/features/auth/pages/login-page'),
+        },
+        {
+          element: <RequireSession />,
           children: [
             {
-              path: ROUTE_PATHS.root,
-              element: <Navigate to={ROUTE_PATHS.workspace} replace />,
-            },
-            {
-              path: ROUTE_PATHS.workspace,
-              lazy: () => import('@/features/workspace/pages/dashboard-page'),
-            },
-            {
-              path: ROUTE_PATHS.orders,
-              lazy: () => import('@/features/workspace/pages/orders-placeholder-page'),
-            },
-            {
-              path: ROUTE_PATHS.inventory,
-              lazy: () => import('@/features/workspace/pages/inventory-placeholder-page'),
-            },
-            {
-              path: ROUTE_PATHS.settings,
-              lazy: () => import('@/features/workspace/pages/settings-placeholder-page'),
+              element: <AppShell />,
+              children: [
+                {
+                  path: ROUTE_PATHS.root,
+                  element: <Navigate to={ROUTE_PATHS.workspace} replace />,
+                },
+                {
+                  path: ROUTE_PATHS.workspace,
+                  lazy: () => import('@/features/workspace/pages/dashboard-page'),
+                },
+                {
+                  path: ROUTE_PATHS.orders,
+                  lazy: () => import('@/features/workspace/pages/orders-placeholder-page'),
+                },
+                {
+                  path: ROUTE_PATHS.inventory,
+                  lazy: () => import('@/features/workspace/pages/inventory-placeholder-page'),
+                },
+                {
+                  path: ROUTE_PATHS.settings,
+                  lazy: () => import('@/features/workspace/pages/settings-placeholder-page'),
+                },
+              ],
             },
           ],
         },
+        {
+          path: '*',
+          element: <RouteFallback titleKey="routes.not_found.title" descriptionKey="routes.not_found.description" />,
+        },
       ],
-    },
-    {
-      path: '*',
-      element: <RouteFallback titleKey="routes.not_found.title" descriptionKey="routes.not_found.description" />,
     },
   ],
   {

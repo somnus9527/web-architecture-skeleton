@@ -44,6 +44,13 @@ export const ERROR_CODES = {
     messageKey: 'api.error.network',
     summary: '浏览器网络层失败（fetch 拒绝或离线）',
   },
+  COMMON_TIMEOUT: {
+    code: 'common.timeout',
+    httpStatus: null,
+    owner: 'frontend',
+    messageKey: 'api.error.timeout',
+    summary: '请求超过默认超时时间',
+  },
   AUTH_SESSION_EXPIRED: {
     code: 'auth.session_expired',
     httpStatus: 401,

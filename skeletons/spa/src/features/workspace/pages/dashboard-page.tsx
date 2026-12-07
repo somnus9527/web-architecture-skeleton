@@ -3,8 +3,8 @@ import { AsyncState, Button, RefreshCcw } from '@/shared/ui';
 import { OrderQueueSection } from '@/features/workspace/components/order-queue-section';
 import { WorkflowSection } from '@/features/workspace/components/workflow-section';
 import { useWorkspaceDashboard } from '@/features/workspace/hooks/use-workspace-dashboard';
-import { ORDER_STATUS_OPTIONS } from '@/features/workspace/utils/workspace.config';
-import { t } from '@/locale';
+import { getOrderStatusOptions } from '@/features/workspace/utils/workspace.config';
+import { useT } from '@/locale';
 
 /**
  * 工作台首屏页面，负责装配指标、流程和订单队列。
@@ -12,6 +12,8 @@ import { t } from '@/locale';
  * @returns 工作台页面节点。
  */
 export function Component() {
+  const t = useT();
+  const statusOptions = getOrderStatusOptions(t);
   const workspace = useWorkspaceDashboard();
   const isLoading = workspace.loadState === 'loading';
   const isError = workspace.loadState === 'error';
@@ -57,7 +59,7 @@ export function Component() {
             {/* 订单队列承载筛选、空态和状态推进交互。 */}
             <OrderQueueSection
               orders={workspace.dashboard?.orders ?? []}
-              statusOptions={ORDER_STATUS_OPTIONS}
+              statusOptions={statusOptions}
               query={workspace.query}
               loading={isLoading}
               notice={workspace.notice}

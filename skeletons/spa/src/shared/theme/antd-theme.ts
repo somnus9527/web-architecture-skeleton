@@ -32,6 +32,12 @@ export function buildAntdTheme(mode: ResolvedTheme): ThemeConfig {
       fontFamily: designTokens.typography.fontFamily,
       fontSize: 14,
       controlHeight: 36,
+      /* 与 designTokens.breakpoints 对齐，避免 antd 组件按默认 sm/md/lg/xl 断点响应。 */
+      screenSM: designTokens.breakpoints.tablet,
+      screenMD: designTokens.breakpoints.laptop,
+      screenLG: designTokens.breakpoints.desktop,
+      screenXL: designTokens.breakpoints.wide,
+      screenXXL: designTokens.breakpoints.ultra,
     },
     components: {
       Button: {

@@ -107,6 +107,8 @@
 }
 
 .aui-stat-card__value {
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums;
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-2xl);
   font-weight: 600;

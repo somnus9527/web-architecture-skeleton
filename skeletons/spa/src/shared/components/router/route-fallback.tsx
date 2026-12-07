@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { t } from '@/locale';
+import { useT } from '@/locale';
 import { ROUTE_PATHS } from '@/router/route-paths';
 
 /**
@@ -24,6 +24,7 @@ export interface IRouteFallbackProps {
  * @returns 路由占位页节点。
  */
 export function RouteFallback({ titleKey, descriptionKey }: IRouteFallbackProps) {
+  const t = useT();
   return (
     <main className="page-center">
       {/* 路由占位内容用于保留导航结构，不承载真实业务逻辑。 */}

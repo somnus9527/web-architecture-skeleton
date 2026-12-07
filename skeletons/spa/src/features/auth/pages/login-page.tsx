@@ -1,5 +1,6 @@
 import { useLoginForm } from '@/features/auth/hooks/use-login-form';
-import { t } from '@/locale';
+import { LocaleSwitch } from '@/shared/components/locale-switch';
+import { useT } from '@/locale';
 import { Button, Input, LockKeyhole, ThemeToggle } from '@/shared/ui';
 
 /**
@@ -8,11 +9,13 @@ import { Button, Input, LockKeyhole, ThemeToggle } from '@/shared/ui';
  * @returns 登录页面节点。
  */
 export function Component() {
+  const t = useT();
   const form = useLoginForm();
 
   return (
     <main className="page-center">
-      <div className="auth-theme-toggle">
+      <div className="auth-controls">
+        <LocaleSwitch />
         <ThemeToggle label={t('theme.toggle')} />
       </div>
       <section className="auth-card">

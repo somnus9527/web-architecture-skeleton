@@ -1,5 +1,3 @@
-'use client';
-
 import { Input } from 'antd';
 import type { ComponentProps } from 'react';
 

@@ -1,5 +1,3 @@
-'use client';
-
 import { Button as AntdButton } from 'antd';
 import type { ButtonProps as IAntdButtonProps } from 'antd';
 import type { ReactNode } from 'react';

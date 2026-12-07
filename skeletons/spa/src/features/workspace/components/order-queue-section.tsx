@@ -1,6 +1,6 @@
 import type { IOrderQueueItem, IOrderQueueQuery, IStatusOption } from '@/features/workspace/types/workspace.types';
 import { ORDER_STATUS_TONE } from '@/features/workspace/utils/workspace.config';
-import { t } from '@/locale';
+import { useT } from '@/locale';
 import { Button, EmptyState, Input, Search, Select, StatusPill } from '@/shared/ui';
 
 /**
@@ -62,6 +62,7 @@ export function OrderQueueSection({
   onStatusChange,
   onAdvanceOrder,
 }: IOrderQueueSectionProps) {
+  const t = useT();
   const isEmpty = !loading && orders.length === 0;
 
   return (

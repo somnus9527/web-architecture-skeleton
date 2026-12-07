@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { getSession } from '@/features/auth/services/auth-service';
-import { t } from '@/locale';
+import { useT } from '@/locale';
 import { ROUTE_PATHS } from '@/router/route-paths';
 import { useSessionStore } from '@/shared/store/session-store';
 
@@ -14,6 +14,7 @@ import { useSessionStore } from '@/shared/store/session-store';
  * @returns 受保护路由出口、会话确认中的占位或登录页跳转。
  */
 export function RequireSession() {
+  const t = useT();
   const status = useSessionStore((state) => state.status);
   const startSession = useSessionStore((state) => state.startSession);
   const markAnonymous = useSessionStore((state) => state.markAnonymous);
