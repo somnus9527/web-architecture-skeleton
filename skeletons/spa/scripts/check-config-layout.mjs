@@ -193,6 +193,8 @@ const IGNORED_ENTRIES = new Set([
   '.eslintcache',
   'pnpm-debug.log',
   'node_modules',
+  /* pnpm 可能把 store 落到仓库根（.gitignore 已忽略），它是缓存不是配置。 */
+  '.pnpm-store',
   'dist',
   '.next',
   'coverage',

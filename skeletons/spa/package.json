@@ -10,7 +10,8 @@
   "scripts": {
     "build": "pnpm build:prod",
     "build:dev": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.dev build --mode dev --config config/build/vite.config.ts",
-    "build:prod": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.prod build --mode prod --config config/build/vite.config.ts && node scripts/check-licenses.mjs --emit dist/THIRD_PARTY_NOTICES.md",
+    "build:bundle": "node scripts/run-vite-with-env.mjs config/env/.env.prod build --mode prod --config config/build/vite.config.ts && node scripts/check-licenses.mjs --emit dist/THIRD_PARTY_NOTICES.md",
+    "build:prod": "pnpm typecheck && pnpm build:bundle",
     "build:release": "bash scripts/build.sh",
     "build:test": "pnpm typecheck && node scripts/run-vite-with-env.mjs config/env/.env.test build --mode test --config config/build/vite.config.ts",
     "check:a11y": "node scripts/check-a11y.mjs --tracked",
@@ -47,7 +48,7 @@
     "mock:serve": "node --env-file=config/env/.env.mock scripts/start-prism-mock.mjs",
     "prepare": "husky",
     "preview": "vite preview --config config/build/vite.config.ts",
-    "quality:check": "pnpm check:gates && pnpm check:config && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm check:licenses && pnpm check:security && pnpm check:seo && pnpm check:ui && pnpm check:reuse && pnpm check:logs && pnpm check:error-codes && pnpm check:i18n && pnpm check:a11y && pnpm mock:check && pnpm check:contract && pnpm test:coverage && pnpm format:check && pnpm build:prod && pnpm check:sri",
+    "quality:check": "pnpm check:gates && pnpm check:config && pnpm typecheck && pnpm lint && pnpm check:hygiene && pnpm check:licenses && pnpm check:security && pnpm check:seo && pnpm check:ui && pnpm check:reuse && pnpm check:logs && pnpm check:error-codes && pnpm check:i18n && pnpm check:a11y && pnpm mock:check && pnpm check:contract && pnpm test:coverage && pnpm format:check && pnpm build:bundle && pnpm check:sri",
     "test:coverage": "vitest run --config config/test/vitest.config.ts --coverage",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:sri": "node scripts/check-sri.mjs --html dist",

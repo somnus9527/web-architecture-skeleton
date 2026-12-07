@@ -11,7 +11,9 @@ describe('SPA deployment contract', () => {
   it('uses the normal Vite production build without secondary packaging', async () => {
     const packageJson = JSON.parse(await readProjectFile('package.json'));
 
-    expect(packageJson.scripts['build:prod']).toContain('run-vite-with-env.mjs');
+    /* build:prod 负责 typecheck + 打包；打包拆到 build:bundle，避免 quality:check 里 typecheck 跑两遍。 */
+    expect(packageJson.scripts['build:prod']).toContain('pnpm typecheck');
+    expect(packageJson.scripts['build:bundle']).toContain('run-vite-with-env.mjs');
     expect(packageJson.scripts).not.toHaveProperty('build:dist:prod');
     expect(packageJson.scripts).not.toHaveProperty('start:prod');
   });

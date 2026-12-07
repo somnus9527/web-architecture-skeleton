@@ -249,8 +249,8 @@ for (const script of ['check', 'typecheck', 'lint', 'test', 'format:check', 'bui
 
 // 编排层只做委派：根 check 必须把各应用的 quality:check 跑起来，而不是自己列举门禁。
 const rootCheck = String(rootManifest.scripts?.check ?? '');
-if (!rootCheck.includes('-r --if-present run quality:check')) {
-  fail('根 check 必须用 `pnpm -r --if-present run quality:check` 委派应用门禁，不要在根重复列举');
+if (!/-r (?:--parallel )?--if-present run quality:check/u.test(rootCheck)) {
+  fail('根 check 必须用 `pnpm -r [--parallel] --if-present run quality:check` 委派应用门禁，不要在根重复列举');
 }
 const rootEnvInit = String(rootManifest.scripts?.['env:init'] ?? '');
 if (!rootEnvInit.includes('-r --if-present run env:init')) {

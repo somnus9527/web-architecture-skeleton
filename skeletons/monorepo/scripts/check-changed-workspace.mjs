@@ -10,10 +10,13 @@
  * - `packages/*` 改动：额外对 apps/* 与 features/* 跑 typecheck（共享包的下游）；
  * - 根目录文件改动：不做包级检查，交给根的结构校验（check:workspace / check:config / check:hygiene）；
  * - `--staged`：pre-commit 模式，只对暂存区命中的包跑各自的 `check:staged`，没有该脚本的包跳过。
+ *
+ * 各包的检查互不依赖，按 CPU 核数并发执行；任一失败即停止派发新任务，等在跑的任务结束后退出 1。
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -163,47 +166,110 @@ function packageOf(file, packages) {
 }
 
 /**
- * 在指定包内跑脚本。
+ * 并发上限。
+ *
+ * 每个包的检查都会起 tsc / eslint / vitest，无脑全开会在模块变多后打满内存；按核数封顶。
+ */
+const CONCURRENCY = Math.max(1, Number(process.env.CHECK_CONCURRENCY) || Math.min(6, availableParallelism()));
+
+/**
+ * 在指定包内跑脚本；输出在子进程结束后整包打印，避免并发日志按行交错。
  *
  * @param {{ dir: string, name: string }} pkg - 目标包。
  * @param {string} script - 脚本名。
- * @param {string} base - git base，仅 `check:changed` 需要。
- * @returns {void}
+ * @param {string|null} base - git base，仅 `check:changed` 需要。
+ * @returns {Promise<{ pkg: { dir: string }, script: string, ok: boolean }>} 执行结果。
  */
 function runScript(pkg, script, base) {
   const args = ['--filter', pkg.name, 'run', script];
   if (script === 'check:changed') {
     args.push('--', '--base', base);
   }
+
   process.stdout.write(`\n▶ ${pkg.dir} → pnpm ${script}\n`);
-  execFileSync('pnpm', args, { stdio: 'inherit' });
+
+  return new Promise((resolve) => {
+    const child = spawn('pnpm', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+
+    child.stdout.on('data', (chunk) => {
+      output += chunk.toString();
+    });
+    child.stderr.on('data', (chunk) => {
+      output += chunk.toString();
+    });
+    child.on('error', () => {
+      resolve({ pkg, script, ok: false });
+    });
+    child.on('close', (code) => {
+      process.stdout.write(output);
+      resolve({ pkg, script, ok: code === 0 });
+    });
+  });
 }
 
 /**
- * 按包的脚本能力挑一档检查。
+ * 按包的脚本能力挑一档检查，返回可并发的任务。
  *
  * @param {{ dir: string, name: string, scripts: Record<string, string> }} pkg - 目标包。
- * @param {string} base - git base。
- * @returns {void}
+ * @param {string|null} base - git base。
+ * @returns {Array<() => Promise<{ pkg: { dir: string }, script: string, ok: boolean }>>} 任务列表。
  */
-function runPackage(pkg, base) {
+function tasksForPackage(pkg, base) {
   if (pkg.scripts['check:changed']) {
-    runScript(pkg, 'check:changed', base);
-    return;
+    return [() => runScript(pkg, 'check:changed', base)];
   }
   if (pkg.scripts['quality:check']) {
-    runScript(pkg, 'quality:check', base);
-    return;
+    return [() => runScript(pkg, 'quality:check', base)];
   }
 
   const picked = FALLBACK_SCRIPTS.filter((name) => pkg.scripts[name]);
   if (picked.length === 0) {
     process.stdout.write(`- ${pkg.dir}: 没有可用检查，跳过\n`);
-    return;
+    return [];
   }
-  for (const name of picked) {
-    runScript(pkg, name, base);
+
+  return picked.map((name) => () => runScript(pkg, name, base));
+}
+
+/**
+ * 以固定并发跑任务；任一任务失败后不再派发新任务。
+ *
+ * @param {Array<() => Promise<{ ok: boolean }>>} tasks - 任务列表。
+ * @returns {Promise<Array<{ pkg: { dir: string }, script: string, ok: boolean }>>} 失败任务。
+ */
+async function runPool(tasks) {
+  const queue = [...tasks];
+  const failures = [];
+
+  /**
+   * 单个 worker：循环领取任务，直到队列空或已有失败。
+   *
+   * @returns {Promise<void>} 完成信号。
+   */
+  async function worker() {
+    for (;;) {
+      if (failures.length > 0) {
+        return;
+      }
+
+      const task = queue.shift();
+
+      if (!task) {
+        return;
+      }
+
+      const result = await task();
+
+      if (!result.ok) {
+        failures.push(result);
+      }
+    }
   }
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => worker()));
+
+  return failures;
 }
 
 const packages = readPackages(expandPatterns(readWorkspacePatterns()));
@@ -217,12 +283,20 @@ if (process.argv.includes('--staged')) {
     process.exit(0);
   }
 
-  for (const pkg of touched) {
+  const stagedTasks = touched.flatMap((pkg) => {
     if (!pkg.scripts['check:staged']) {
       process.stdout.write(`- ${pkg.dir}: 没有 check:staged，跳过\n`);
-      continue;
+      return [];
     }
-    runScript(pkg, 'check:staged', null);
+
+    return [() => runScript(pkg, 'check:staged', null)];
+  });
+
+  const stagedFailures = await runPool(stagedTasks);
+
+  if (stagedFailures.length > 0) {
+    process.stderr.write(`\n提交检查失败：${stagedFailures.map((failure) => failure.pkg.dir).join(', ')}\n`);
+    process.exit(1);
   }
 
   process.stdout.write('\n提交检查通过（完整结论以交付前的 Full 档为准）\n');
@@ -243,9 +317,7 @@ if (affected.length === 0) {
   process.exit(0);
 }
 
-for (const pkg of affected) {
-  runPackage(pkg, base);
-}
+const tasks = affected.flatMap((pkg) => tasksForPackage(pkg, base));
 
 // 共享包改动会影响下游：对未命中的 app / feature 补跑一次 typecheck。
 if (affected.some((pkg) => pkg.dir.startsWith('packages/'))) {
@@ -255,9 +327,17 @@ if (affected.some((pkg) => pkg.dir.startsWith('packages/'))) {
       pkg.scripts.typecheck &&
       !affected.includes(pkg),
   );
+
   for (const pkg of downstream) {
-    runScript(pkg, 'typecheck', base);
+    tasks.push(() => runScript(pkg, 'typecheck', base));
   }
 }
 
-process.stdout.write('\n增量检查通过（完整结论以交付前的 Full 档为准）\n');
+const failures = await runPool(tasks);
+
+if (failures.length > 0) {
+  process.stderr.write(`\n增量检查失败：${failures.map((failure) => failure.pkg.dir).join(', ')}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write('\n增量检查通过（完整结论以交付前的 Full 档为准）\n');
+}
